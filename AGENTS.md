@@ -21,6 +21,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 - Rolar o leitor até a foto N do texto (teste, com `--open … --doc`): variável `BIBLIOTECA_TESTE_FOTO=N`.
 - Fotografar o catálogo no meio de um download (teste, com `--section publicacoes`): variável `BIBLIOTECA_TESTE_BAIXAR=N` (clica no N-ésimo cartão; com `BIBLIOTECA_TESTE_CANCELAR=1` clica de novo e cancela).
 - Clicar no fone do leitor assim que ele aparece (teste, com `--screenshot`): variável `BIBLIOTECA_TESTE_OUVIR=1`.
+- Apertar teclas no vídeo assim que ele tem duração (teste): variável `BIBLIOTECA_TESTE_TECLAS="cima,direita,esquerda,baixo"` (uma por quadro).
 - Manter os controles do vídeo à mostra na foto da tela (teste): variável `BIBLIOTECA_TESTE_CONTROLES=1`.
 - Abrir a imagem N ampliada (teste, com `--open <.jwpub> --doc`): variável `BIBLIOTECA_TESTE_AMPLIAR=N`.
 - Selecionar um trecho e abrir as cores de marcação (teste): variável `BIBLIOTECA_TESTE_SELECAO="bloco,letra,bloco,letra"`.

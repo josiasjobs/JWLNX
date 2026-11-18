@@ -183,6 +183,10 @@ pub struct Player {
     pub is_video: bool,
     /// a pessoa mudou a velocidade: (é vídeo?, nova velocidade), para o app guardar
     pub speed_changed: Option<(bool, f32)>,
+    /// aviso rápido por cima do vídeo (texto, hora em que apareceu), ex.: "1.2×" ao mudar a velocidade pelo teclado
+    notice: Option<(String, f64)>,
+    /// teclas de teste de BIBLIOTECA_TESTE_TECLAS já usadas
+    test_keys: usize,
 }
 
 // Os ponteiros do VLC só são usados pela linha da interface.
@@ -210,6 +214,8 @@ impl Default for Player {
             rate: 1.0,
             is_video: false,
             speed_changed: None,
+            notice: None,
+            test_keys: 0,
         }
     }
 }
@@ -396,6 +402,18 @@ impl Player {
             let bg = ui.interact(area, ui.id().with("video-area"), Sense::click());
             let p = ui.painter().clone();
             p.image(t.id(), img, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            if let Some((txt, at)) = self.notice.clone() {
+                let age = ctx.input(|i| i.time) - at;
+                if age < NOTICE_S {
+                    let g = p.layout_no_wrap(txt, egui::FontId::new(18.0, crate::theme::bold()), Color32::WHITE);
+                    let r = Rect::from_center_size(pos2(area.center().x, area.min.y + 110.0), g.size() + vec2(28.0, 14.0));
+                    p.rect_filled(r, 8.0, Color32::from_black_alpha(170));
+                    p.galley(r.center() - g.size() / 2.0, g, Color32::WHITE);
+                    ctx.request_repaint_after(std::time::Duration::from_secs_f64(NOTICE_S - age + 0.02));
+                } else {
+                    self.notice = None;
+                }
+            }
 
             // mostrar ou esconder os controles
             let now = ctx.input(|i| i.time);
@@ -533,9 +551,15 @@ impl Player {
         if ctx.input(|i| i.key_pressed(egui::Key::Space)) && !ctx.egui_wants_keyboard_input() {
             self.toggle_pause();
         }
+        if let Some(r) = self.keyboard(&ctx) {
+            new_rate = Some(r);
+        }
         if let Some(r) = new_rate {
             self.set_rate(r);
-            self.speed_changed = Some((self.is_video, r));
+            // teclas de teste não gravam a velocidade da pessoa
+            if std::env::var("BIBLIOTECA_TESTE_TECLAS").is_err() {
+                self.speed_changed = Some((self.is_video, r));
+            }
         }
         if minimize {
             self.show_video = false;
@@ -630,7 +654,7 @@ impl Player {
         draw_skip(&p, c, true, "15", line);
         let c = at(141.0);
         let has_markers = !self.markers.is_empty();
-        if ctrl_button(ui, p, "start", c, if has_markers { "Marcação anterior" } else { "Do começo" }).clicked() {
+        if ctrl_button(ui, p, "start", c, if has_markers { "Marcação anterior (←)" } else { "Do começo" }).clicked() {
             let to = if has_markers { marker_target(&self.markers, pos, false).unwrap_or(0.0) } else { 0.0 };
             self.seek(to);
         }
@@ -640,7 +664,7 @@ impl Player {
         let mut vol_x = 181.0;
         if has_markers {
             let c = at(181.0);
-            if ctrl_button(ui, p, "next-marker", c, "Próxima marcação").clicked() {
+            if ctrl_button(ui, p, "next-marker", c, "Próxima marcação (→)").clicked() {
                 if let Some(to) = marker_target(&self.markers, pos, true) {
                     self.seek(to);
                 }
@@ -734,9 +758,15 @@ impl Player {
         if ctx.input(|i| i.key_pressed(egui::Key::Space)) && !ctx.egui_wants_keyboard_input() {
             self.toggle_pause();
         }
+        if let Some(r) = self.keyboard(&ctx) {
+            new_rate = Some(r);
+        }
         if let Some(r) = new_rate {
             self.set_rate(r);
-            self.speed_changed = Some((self.is_video, r));
+            // teclas de teste não gravam a velocidade da pessoa
+            if std::env::var("BIBLIOTECA_TESTE_TECLAS").is_err() {
+                self.speed_changed = Some((self.is_video, r));
+            }
         }
         let external = std::mem::take(&mut self.want_external);
         if close || external {
@@ -757,6 +787,69 @@ pub struct Marker {
     pub start: f32,
     pub duration: f32,
 }
+
+impl Player {
+    /// Atalhos de teclado do vídeo: ← / → marcação anterior / próxima (só com marcações),
+    /// ↑ / ↓ velocidade seguinte / anterior da lista. Devolve a nova velocidade, se mudou.
+    fn keyboard(&mut self, ctx: &egui::Context) -> Option<f32> {
+        if !self.is_video || ctx.egui_wants_keyboard_input() {
+            return None;
+        }
+        // teste: BIBLIOTECA_TESTE_TECLAS="cima,cima,direita" aperta uma tecla por quadro quando o vídeo já tem duração
+        let mut fake: Option<String> = None;
+        if let Ok(v) = std::env::var("BIBLIOTECA_TESTE_TECLAS") {
+            if self.times().1 > 0.0 {
+                fake = v.split(',').nth(self.test_keys).map(str::to_string);
+                if fake.is_some() {
+                    self.test_keys += 1;
+                }
+            }
+        }
+        let key = |k: egui::Key| {
+            let name = match k { egui::Key::ArrowLeft => "esquerda", egui::Key::ArrowRight => "direita", egui::Key::ArrowUp => "cima", _ => "baixo" };
+            fake.as_deref() == Some(name) || ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, k))
+        };
+        let now = ctx.input(|i| i.time);
+        if !self.markers.is_empty() {
+            let back = key(egui::Key::ArrowLeft);
+            let fwd = key(egui::Key::ArrowRight);
+            if back || fwd {
+                let pos = self.times().0;
+                let to = marker_target(&self.markers, pos, fwd).or(if back { Some(0.0) } else { None });
+                if let Some(to) = to {
+                    self.seek(to);
+                    if let Some(i) = marker_at(&self.markers, to) {
+                        self.notice = Some((self.markers[i].label.clone(), now));
+                    }
+                }
+            }
+        }
+        let up = key(egui::Key::ArrowUp);
+        let down = key(egui::Key::ArrowDown);
+        if up || down {
+            let r = speed_step(self.rate, up);
+            self.notice = Some((format!("{r:.1}×"), now));
+            if (r - self.rate).abs() > 0.001 {
+                return Some(r);
+            }
+        }
+        None
+    }
+}
+
+/// Próxima (ou anterior) velocidade da lista do original; para nas pontas (0,6× e 2,0×).
+pub fn speed_step(rate: f32, up: bool) -> f32 {
+    let speeds = crate::store::PLAYBACK_SPEEDS;
+    let i = speeds.iter().position(|s| (s - rate).abs() < 0.001);
+    let i = match (i, up) {
+        (Some(i), true) => (i + 1).min(speeds.len() - 1),
+        (Some(i), false) => i.saturating_sub(1),
+        (None, true) => speeds.iter().position(|s| *s > rate).unwrap_or(speeds.len() - 1),
+        (None, false) => speeds.iter().rposition(|s| *s < rate).unwrap_or(0),
+    };
+    speeds[i]
+}
+
 
 /// Índice da marcação em que o vídeo está (a última que já começou).
 pub fn marker_at(markers: &[Marker], pos: f32) -> Option<usize> {
@@ -956,6 +1049,8 @@ impl Drop for Player {
 /// Os controles sobre o vídeo somem depois de 5 s sem mexer (StyledPlayerView do ExoPlayer usado pelo
 /// original: `controller_show_timeout` padrão 5000 ms).
 pub const CONTROLS_TIMEOUT_S: f64 = 5.0;
+/// Quanto tempo o aviso de velocidade/marcação fica na tela (estimado).
+pub const NOTICE_S: f64 = 1.2;
 /// Voltar 5 s / avançar 15 s (PlayerControlView do original: padrões 5000 ms e 15000 ms).
 pub const SEEK_BACK_S: f32 = 5.0;
 pub const SEEK_FORWARD_S: f32 = 15.0;
@@ -1061,7 +1156,18 @@ fn mmss(s: f32) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Marker, marker_at, marker_target};
+    use super::{Marker, marker_at, marker_target, speed_step};
+
+    #[test]
+    fn velocidade_pelo_teclado() {
+        assert_eq!(speed_step(1.0, true), 1.1);
+        assert_eq!(speed_step(1.2, true), 1.4);
+        assert_eq!(speed_step(2.0, true), 2.0);
+        assert_eq!(speed_step(0.6, false), 0.6);
+        assert_eq!(speed_step(1.4, false), 1.2);
+        assert_eq!(speed_step(1.3, true), 1.4);
+        assert_eq!(speed_step(1.3, false), 1.2);
+    }
 
     #[test]
     fn pular_marcacoes() {

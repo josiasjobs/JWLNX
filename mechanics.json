@@ -823,6 +823,13 @@
    "group": "idiomas",
    "value": "nome mostrado = VernacularName; se vazio, EnglishName",
    "source": "APK classes2.dex org.jw.meps.common.unit.Language.j() (JADX)"
+  },
+  {
+   "name": "atalhos_video",
+   "group": "reprodutor",
+   "value": "← / → = marcação anterior / próxima (mesma regra dos botões, 3 s); ↑ / ↓ = velocidade seguinte / anterior da lista 0,6…2,0× (para nas pontas, grava como a escolha da pessoa); aviso no meio do vídeo por 1,2 s",
+   "source": "pedido da pessoa; lista de velocidades do MediaControlsHelper",
+   "estimated": true
   }
  ]
 }
