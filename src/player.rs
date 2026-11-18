@@ -184,6 +184,10 @@ pub struct Player {
     pub back_clicked: bool,
     /// ir para este ponto assim que o vídeo souber a duração (ao abrir uma referência ou voltar)
     pub pending_seek: Option<f32>,
+    /// pausar assim que o vídeo mostrar a imagem no ponto (ao voltar de uma referência)
+    pub pause_when_ready: bool,
+    /// quadros novos desde o último salto (para pausar já com a imagem certa)
+    frames_since_seek: u32,
     show_markers: bool,
     /// pediram o reprodutor do sistema (menu de ajustes da barra)
     want_external: bool,
@@ -227,6 +231,8 @@ impl Default for Player {
             can_back: false,
             back_clicked: false,
             pending_seek: None,
+            pause_when_ready: false,
+            frames_since_seek: 0,
             show_markers: true,
             want_external: false,
             error: None,
@@ -299,6 +305,8 @@ impl Player {
         self.ref_open = None;
         self.scrolled_to = None;
         self.pending_seek = None;
+        self.pause_when_ready = false;
+        self.frames_since_seek = 0;
         self.show_markers = true;
         self.is_video = is_video;
         self.rate = rate;
@@ -352,7 +360,13 @@ impl Player {
             if len > 0.0 {
                 self.pending_seek = None;
                 self.seek(t.min(len - 0.5).max(0.0));
+                self.frames_since_seek = 0;
             }
+        }
+        // voltar de uma referência: fica pausado no ponto, já com a imagem
+        if self.pause_when_ready && self.pending_seek.is_none() && self.frames_since_seek >= PAUSE_AFTER_FRAMES && self.state() == State::Playing {
+            self.pause_when_ready = false;
+            self.toggle_pause();
         }
     }
 
@@ -389,6 +403,7 @@ impl Player {
     pub fn frame(&mut self, ctx: &egui::Context) -> Option<egui::TextureHandle> {
         let shared = self.shared.clone()?;
         if shared.fresh.swap(false, Ordering::SeqCst) {
+            self.frames_since_seek = self.frames_since_seek.saturating_add(1);
             let (w, h) = (shared.width.load(Ordering::SeqCst) as usize, shared.height.load(Ordering::SeqCst) as usize);
             if w > 0 && h > 0 {
                 if let Ok(f) = shared.front.lock() {
@@ -964,6 +979,8 @@ pub fn marker_at(markers: &[Marker], pos: f32) -> Option<usize> {
 /// `seekToPrevious` (`AbstractC2230e.i()`) vai ao item anterior se existe e a posição ≤ `getMaxSeekToPreviousPosition()`
 /// (`K.P()` = 3000 ms fixo), senão volta ao começo do item atual; `seekToNext` vai ao próximo.
 pub const MARKER_RESTART_S: f32 = 3.0;
+/// Quadros mostrados depois do salto antes de pausar ao voltar de uma referência (estimado: a imagem já é a do ponto).
+pub const PAUSE_AFTER_FRAMES: u32 = 2;
 /// Cor das referências na lista lateral (a mesma dos links do leitor no tema escuro, #9fb9e3).
 pub const REF_COLOR: egui::Color32 = egui::Color32::from_rgb(0x9f, 0xb9, 0xe3);
 pub fn marker_target(markers: &[Marker], pos: f32, forward: bool) -> Option<f32> {
@@ -1255,7 +1272,7 @@ fn state_is_paused(s: State) -> bool {
     s == State::Paused
 }
 
-fn mmss(s: f32) -> String {
+pub fn mmss(s: f32) -> String {
     let s = s.max(0.0) as u64;
     if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, (s / 60) % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }

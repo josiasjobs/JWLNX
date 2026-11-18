@@ -111,6 +111,8 @@ pub struct PubFile {
     pub booknum: i64,
     /// marcações do vídeo (versículos/partes): vêm em `markers.markers` de só alguns arquivos do mesmo vídeo
     pub markers: Vec<crate::player::Marker>,
+    /// duração em segundos (0 = não informada)
+    pub duration: f32,
 }
 
 /// "00:01:02.500" → 62,5 s.
@@ -226,6 +228,7 @@ fn pub_links_inner(lang: &str, pub_sym: &str, issue: Option<i64>, track: Option<
                     docid: f["docid"].as_i64().unwrap_or(0),
                     booknum: f["booknum"].as_i64().unwrap_or(0),
                     markers: parse_markers(f),
+                    duration: f["duration"].as_f64().unwrap_or(0.0) as f32,
                 });
             }
         }

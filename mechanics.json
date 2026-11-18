@@ -865,7 +865,7 @@
   {
    "name": "sinais_voltar",
    "group": "reprodutor",
-   "value": "ao abrir uma referência o vídeo atual (endereço, marcações, referências, ponto) vai para uma pilha; o botão ‹ Voltar (ao lado do ⌄) volta ao anterior no ponto em que parou; tocar outra mídia esvazia a pilha",
+   "value": "ao abrir uma referência o vídeo atual (endereço, marcações, referências, ponto) vai para uma pilha; o botão ‹ Voltar (ao lado do ⌄) volta ao anterior no ponto em que parou, pausado; tocar outra mídia esvazia a pilha",
    "source": "pedido da pessoa",
    "estimated": true
   },
@@ -899,6 +899,32 @@
    "group": "reprodutor",
    "value": "vídeo citado sem título no banco recebe o título do servidor (GETPUBMEDIALINKS pub=<KeySymbol> track=<Track>)",
    "source": "nwtsv 250 → 'Introdução a Lamentações'"
+  },
+  {
+   "name": "sinais_indice",
+   "group": "publicacoes",
+   "value": "índice da publicação em sinais: PublicationViewItem (pai -1 = aba, ex. ÍNDICE e QUADROS; com DefaultDocumentId ≥ 0 = linha; sem documento e com filhos = separação em maiúsculas, ex. INTRODUÇÃO, SEÇÃO 1); linha = Document.ContextTitle (ex. CAPÍTULO 1, omitido se igual ao título) + Title na cor dos links; vídeo = Multimedia CategoryType 1 do documento; capa = imagem CategoryType 9 (…_univ_sqr.jpg)",
+   "source": "rr_LSB.jwpub (PublicationViewItem 1-75); foto do original attachments/picture-5.png"
+  },
+  {
+   "name": "sinais_indice_linha",
+   "group": "publicacoes",
+   "value": "capa quadrada de 96 pt com a duração '▷ m:ss' no canto de baixo (fundo preto translúcido), contexto 14 pt, título 17 pt, ícone de baixar (nuvem com seta) à direita; documentos sem vídeo ficam com a capa cinza e sem o ícone",
+   "source": "attachments/picture-5.png (medidas do celular ajustadas ao PC)",
+   "estimated": true
+  },
+  {
+   "name": "sinais_duracao",
+   "group": "publicacoes",
+   "value": "duração da parte = files[].duration do GETPUBMEDIALINKS (segundos; rr faixa 3 = 1305,871 s = 21:45)",
+   "source": "resposta do servidor; foto do original mostra ▷ 21:45"
+  },
+  {
+   "name": "sinais_voltar_pausado",
+   "group": "reprodutor",
+   "value": "ao voltar de uma referência o vídeo anterior volta no ponto e fica pausado, depois de mostrar 2 quadros no ponto",
+   "source": "pedido da pessoa",
+   "estimated": true
   }
  ]
 }

@@ -73,6 +73,9 @@ enum Msg {
     MeetingJwpub { res: Result<LocalPub, String> },
     /// partes em vídeo de uma publicação em língua de sinais (chave = símbolo:edição)
     SignParts { key: String, res: Result<Vec<SignPart>, String> },
+    /// índice da publicação em sinais (abas, separações, capítulos) e as capas já baixadas
+    SignToc { key: String, res: Result<Vec<crate::signrefs::TocTab>, String> },
+    SignThumbs { key: String, files: Vec<(String, std::path::PathBuf)> },
     /// referências das marcações do vídeo `src` (do banco do .jwpub em sinais)
     SignRefs { src: String, refs: Vec<(f32, Vec<crate::signrefs::Ref>)> },
     /// vídeo de uma referência pronto para tocar (capítulo da Bíblia em sinais, no versículo)
@@ -118,7 +121,8 @@ type SignCtx = (String, String, Option<i64>, i64);
 /// Vídeo deixado para trás ao abrir uma referência: (endereço, título, marcações, referências, ponto, origem).
 type BackEntry = (String, String, Vec<crate::player::Marker>, Vec<Vec<crate::signrefs::Ref>>, f32, Option<SignCtx>);
 
-type SignPart = (i64, String, Vec<(String, String, u64)>, Vec<crate::player::Marker>);
+/// Parte em vídeo de uma publicação em sinais: (faixa, título, arquivos (resolução, endereço, tamanho), marcações, duração s).
+type SignPart = (i64, String, Vec<(String, String, u64)>, Vec<crate::player::Marker>, f32);
 
 /// O que foi feito num cartão de publicação.
 #[derive(PartialEq, Eq, Clone, Copy)]
@@ -203,6 +207,10 @@ pub struct App {
     /// origem do vídeo em sinais que está tocando e a pilha de vídeos para o botão Voltar
     sign_ctx: Option<SignCtx>,
     video_back: Vec<BackEntry>,
+    /// índice da publicação em sinais aberta: (chave, índice), aba escolhida e capas (arquivo → caminho)
+    sign_toc: Option<(String, Option<Result<Vec<crate::signrefs::TocTab>, String>>)>,
+    sign_tab: usize,
+    sign_thumbs: HashMap<String, std::path::PathBuf>,
     /// foto de uma referência aberta por cima do vídeo (que fica pausado): arquivo e descrição
     ref_image: Option<(std::path::PathBuf, String)>,
     ref_image_view: crate::player::ImageViewState,
@@ -300,6 +308,9 @@ impl App {
             sign_pub: None,
             sign_ctx: None,
             video_back: Vec::new(),
+            sign_toc: None,
+            sign_tab: 0,
+            sign_thumbs: HashMap::new(),
             ref_image: None,
             ref_image_view: Default::default(),
             ref_textures: HashMap::new(),
@@ -416,7 +427,7 @@ impl App {
                 let part = self.sign_pub.as_ref().and_then(|(_, p)| p.as_ref()).and_then(|p| p.as_ref().ok()).and_then(|l| l.iter().find(|p| p.0 == track).cloned());
                 let ctx = self.sign_ctx.clone().map(|(l, s, i, _)| (l, s, i, track));
                 match part {
-                    Some((_, title, files, marks)) => {
+                    Some((_, title, files, marks, _)) => {
                         if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
                             self.play_keep(&f.1, &title, marks, Vec::new(), start, ctx);
                         }
@@ -501,6 +512,8 @@ impl App {
     fn video_go_back(&mut self) {
         if let Some((src, title, markers, refs, pos, ctx)) = self.video_back.pop() {
             self.play_keep(&src, &title, markers, refs, pos, ctx);
+            // volta parado no ponto em que estava; a pessoa decide quando continuar
+            self.player.pause_when_ready = true;
         }
     }
 
@@ -656,6 +669,7 @@ impl App {
             let lang = self.lang();
             let key = format!("{sym}:{}", issue.unwrap_or(0));
             let k2 = key.clone();
+            let row_sym = sym.clone();
             self.sign_pub = Some((row, None));
             self.section = Section::Publications;
             self.lib_tab = 0;
@@ -666,7 +680,7 @@ impl App {
                         if f.url.ends_with(".zip") {
                             continue;
                         }
-                        let e = by.entry(f.track).or_insert_with(|| (f.track, f.title.clone(), Vec::new(), Vec::new()));
+                        let e = by.entry(f.track).or_insert_with(|| (f.track, f.title.clone(), Vec::new(), Vec::new(), f.duration));
                         e.2.push((f.label.clone(), f.url.clone(), f.size));
                         if e.3.is_empty() && !f.markers.is_empty() {
                             e.3 = f.markers.clone();
@@ -675,6 +689,28 @@ impl App {
                     by.into_values().collect::<Vec<_>>()
                 });
                 let _ = tx.send(Msg::SignParts { key: k2, res });
+                Ok(())
+            });
+            // o índice como no original (abas, separações e capas), do banco do .jwpub em sinais
+            self.sign_toc = Some((key.clone(), None));
+            self.sign_tab = 0;
+            let (sym2, lang2, k3) = (row_sym, self.lang(), key.clone());
+            self.spawn(&format!("sinais-indice:{key}"), "Lendo o índice", move |tx, _| {
+                let res = crate::signrefs::ensure_db(&lang2, &sym2, issue).and_then(|db| crate::signrefs::toc(&db, &sym2));
+                let thumbs: Vec<String> = res
+                    .as_ref()
+                    .map(|tabs| {
+                        tabs.iter()
+                            .flat_map(|t| t.items.iter())
+                            .filter_map(|i| if let crate::signrefs::TocItem::Doc { thumb: Some(f), .. } = i { Some(f.clone()) } else { None })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let _ = tx.send(Msg::SignToc { key: k3.clone(), res });
+                if !thumbs.is_empty() {
+                    let files = crate::signrefs::fetch_images(&lang2, &sym2, issue, &thumbs);
+                    let _ = tx.send(Msg::SignThumbs { key: k3, files });
+                }
                 Ok(())
             });
             return;
@@ -1010,6 +1046,18 @@ impl App {
                     if !self.local.iter().any(|l| l.file == local.file) {
                         self.local.push(local);
                         self.save_index();
+                    }
+                }
+                Msg::SignToc { key, res } => {
+                    if let Some((k, toc)) = self.sign_toc.as_mut() {
+                        if *k == key {
+                            *toc = Some(res);
+                        }
+                    }
+                }
+                Msg::SignThumbs { key, files } => {
+                    if self.sign_toc.as_ref().is_some_and(|(k, _)| *k == key) {
+                        self.sign_thumbs.extend(files);
                     }
                 }
                 Msg::SignParts { key, res } => {
@@ -2404,6 +2452,153 @@ impl App {
                 back = true;
             }
         });
+        let pref = self.settings.video_res.clone();
+        let toc = self.sign_toc.as_ref().and_then(|t| t.1.clone()).and_then(|r| r.ok());
+        let parts_ok: Vec<SignPart> = parts.as_ref().and_then(|p| p.as_ref().ok()).cloned().unwrap_or_default();
+        if let (Some(tabs), false) = (toc.as_ref(), parts_ok.is_empty()) {
+            // como no original: título grande, abas (ÍNDICE, QUADROS…), separações e linhas com capa e duração
+            ui.add_space(4.0);
+            ui.label(RichText::new(row.display()).font(FontId::new(26.0, theme::bold())).color(theme::text(dark)));
+            ui.label(RichText::new(format!("Em vídeo em {}", store::lang_name(&lang))).color(theme::muted(dark)));
+            ui.add_space(6.0);
+            if tabs.len() > 1 {
+                ui.horizontal(|ui| {
+                    for (i, t) in tabs.iter().enumerate() {
+                        let sel = self.sign_tab == i;
+                        let g = ui.painter().layout_no_wrap(t.title.to_uppercase(), FontId::new(15.0, theme::bold()), Color32::WHITE);
+                        let (r, resp) = ui.allocate_exact_size(egui::vec2(g.size().x + 28.0, 40.0), Sense::click());
+                        let c = if sel { theme::text(dark) } else { theme::muted(dark) };
+                        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, t.title.to_uppercase(), FontId::new(15.0, theme::bold()), c);
+                        if sel {
+                            ui.painter().rect_filled(egui::Rect::from_min_max(egui::pos2(r.min.x + 10.0, r.max.y - 3.0), egui::pos2(r.max.x - 10.0, r.max.y)), 1.5, theme::accent(dark));
+                        }
+                        if resp.clicked() {
+                            self.sign_tab = i;
+                        }
+                    }
+                });
+                ui.add_space(6.0);
+            }
+            let tab = tabs.get(self.sign_tab.min(tabs.len() - 1)).cloned();
+            let mut download: Option<(String, String)> = None;
+            if let Some(tab) = tab {
+                let mut area = egui::ScrollArea::vertical().id_salt(("sinais-indice", self.sign_tab)).auto_shrink([false, false]);
+                // teste: BIBLIOTECA_TESTE_ROLAR=N rola o índice N pontos para baixo
+                if let Some(y) = std::env::var("BIBLIOTECA_TESTE_ROLAR").ok().and_then(|v| v.parse::<f32>().ok()) {
+                    area = area.vertical_scroll_offset(y);
+                }
+                area.show(ui, |ui| {
+                    ui.set_max_width(1000.0);
+                    for item in &tab.items {
+                        match item {
+                            crate::signrefs::TocItem::Section(t) => {
+                                ui.add_space(16.0);
+                                ui.label(RichText::new(t.to_uppercase()).font(FontId::new(22.0, theme::bold())).color(theme::text(dark)));
+                                ui.add_space(8.0);
+                            }
+                            crate::signrefs::TocItem::Doc { context, title, track, thumb } => {
+                                let part = track.and_then(|t| parts_ok.iter().find(|p| p.0 == t));
+                                let file = part.and_then(|p| p.2.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| p.2.last()));
+                                let w = ui.available_width();
+                                let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, SIGN_ROW_H), if part.is_some() { Sense::click() } else { Sense::hover() });
+                                let thumb_r = egui::Rect::from_min_size(rect.min, egui::vec2(SIGN_THUMB, SIGN_THUMB));
+                                let tex = thumb.as_ref().and_then(|f| self.sign_thumbs.get(f).cloned()).and_then(|p| reader::load_texture(&mut self.ref_textures, ui.ctx(), &p));
+                                let p = ui.painter();
+                                if resp.hovered() && part.is_some() {
+                                    p.rect_filled(rect.expand(3.0), 4.0, theme::card(dark));
+                                }
+                                match &tex {
+                                    Some(t) => crate::images::paint_cover(ui, thumb_r, t),
+                                    None => {
+                                        p.rect_filled(thumb_r, 0.0, Color32::from_gray(0x4a));
+                                    }
+                                }
+                                // duração no canto da capa: "▷ 21:45"
+                                if let Some(d) = part.map(|p| p.4).filter(|d| *d > 0.0) {
+                                    let txt = format!("▷ {}", crate::player::mmss(d));
+                                    let g = p.layout_no_wrap(txt, FontId::proportional(13.0), Color32::WHITE);
+                                    let br = egui::Rect::from_min_size(egui::pos2(thumb_r.min.x, thumb_r.max.y - g.size().y - 8.0), g.size() + egui::vec2(10.0, 8.0));
+                                    p.rect_filled(br, 0.0, Color32::from_black_alpha(170));
+                                    p.galley(br.min + egui::vec2(5.0, 4.0), g, Color32::WHITE);
+                                }
+                                // contexto ("CAPÍTULO 1") e título na cor dos links
+                                let tx = thumb_r.max.x + 16.0;
+                                let tw = (rect.max.x - tx - if part.is_some() { 64.0 } else { 12.0 }).max(80.0);
+                                let mut y = rect.min.y + 2.0;
+                                if !context.is_empty() {
+                                    let g = p.layout(context.clone(), FontId::proportional(14.0), theme::text(dark), tw);
+                                    let h = g.size().y;
+                                    p.galley(egui::pos2(tx, y), g, theme::text(dark));
+                                    y += h + 2.0;
+                                }
+                                let g = p.layout(title.clone(), FontId::proportional(17.0), theme::link(dark), tw);
+                                p.galley(egui::pos2(tx, y), g, theme::link(dark));
+                                // baixar o vídeo (nuvem com seta); baixado = ✓
+                                if let Some(f) = file {
+                                    let local = store::media_dir().join(store::safe_name(f.1.rsplit('/').next().unwrap_or("video.mp4")));
+                                    let c = egui::pos2(rect.max.x - 32.0, rect.min.y + 26.0);
+                                    let dr = egui::Rect::from_center_size(c, egui::vec2(40.0, 40.0));
+                                    let dresp = ui.interact(dr, ui.id().with(("sinais-baixar", f.1.as_str())), Sense::click());
+                                    let p = ui.painter();
+                                    let col = theme::link(dark);
+                                    if self.jobs.contains_key(&format!("baixar-midia:{}", f.1)) {
+                                        p.text(c, egui::Align2::CENTER_CENTER, "…", FontId::proportional(20.0), col);
+                                    } else if local.exists() {
+                                        p.text(c, egui::Align2::CENTER_CENTER, "✓", FontId::proportional(20.0), col);
+                                    } else {
+                                        if dresp.hovered() {
+                                            p.circle_filled(c, 19.0, theme::card(dark));
+                                        }
+                                        draw_cloud(p, c, col, if dresp.hovered() { theme::card(dark) } else { ui.visuals().panel_fill });
+                                        if dresp.on_hover_text("Baixar o vídeo").clicked() {
+                                            download = Some((f.1.clone(), title.clone()));
+                                        }
+                                    }
+                                }
+                                if resp.on_hover_text("Tocar").clicked() {
+                                    if let (Some(pt), Some(f)) = (part, file) {
+                                        let local = store::media_dir().join(store::safe_name(f.1.rsplit('/').next().unwrap_or("video.mp4")));
+                                        let src = if local.exists() { local.to_string_lossy().to_string() } else { f.1.clone() };
+                                        play = Some((src, pt.1.clone(), pt.3.clone(), pt.0));
+                                    }
+                                }
+                                ui.add_space(SIGN_ROW_GAP);
+                            }
+                        }
+                    }
+                });
+            }
+            if let Some((url, title)) = download {
+                let name = url.rsplit('/').next().unwrap_or("video.mp4").to_string();
+                let dest = store::media_dir().join(store::safe_name(&name));
+                self.spawn(&format!("baixar-midia:{url}"), &format!("Baixando {}", reader::short(&title, 24)), move |_, p| net::download(&url, &dest, p));
+            }
+            // teste: BIBLIOTECA_TESTE_FAIXA=N toca a parte N assim que o índice aparece
+            static FAIXA_I: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if let Some(n) = std::env::var("BIBLIOTECA_TESTE_FAIXA").ok().and_then(|v| v.parse::<i64>().ok()) {
+                if !FAIXA_I.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    if let Some((track, title, files, marks, _)) = parts_ok.iter().find(|p| p.0 == n) {
+                        if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
+                            play = Some((f.1.clone(), title.clone(), marks.clone(), *track));
+                        }
+                    }
+                }
+            }
+            if back {
+                self.sign_pub = None;
+                self.sign_toc = None;
+            }
+            if let Some((src, title, marks, track)) = play {
+                self.play_media(&src, &title);
+                self.player.markers = marks;
+                let (sym, issue) = row.api_pub();
+                let c = (lang.clone(), sym, issue, track);
+                self.sign_ctx = Some(c.clone());
+                self.load_sign_refs(c);
+            }
+            return;
+        }
+        // sem o índice (ainda lendo ou a publicação não tem): a lista simples das partes
         ui.add_space(4.0);
         ui.horizontal_top(|ui| {
             let (rect, _) = ui.allocate_exact_size(egui::vec2(120.0, 120.0), Sense::hover());
@@ -2419,12 +2614,18 @@ impl App {
             });
         });
         ui.add_space(8.0);
-        let pref = self.settings.video_res.clone();
+        let index_loading = self.sign_toc.as_ref().is_some_and(|t| t.1.is_none());
         match &parts {
             None => {
                 ui.horizontal(|ui| {
                     ui.spinner();
                     ui.label(RichText::new("Procurando os vídeos…").color(theme::muted(dark)));
+                });
+            }
+            Some(Ok(list)) if index_loading && !list.is_empty() => {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(RichText::new("Lendo o índice…").color(theme::muted(dark)));
                 });
             }
             Some(Err(_)) => {
@@ -2438,7 +2639,7 @@ impl App {
                 static FAIXA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
                 if let Some(n) = std::env::var("BIBLIOTECA_TESTE_FAIXA").ok().and_then(|v| v.parse::<i64>().ok()) {
                     if !FAIXA.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                        if let Some((track, title, files, marks)) = list.iter().find(|p| p.0 == n) {
+                        if let Some((track, title, files, marks, _)) = list.iter().find(|p| p.0 == n) {
                             if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
                                 play = Some((f.1.clone(), title.clone(), marks.clone(), *track));
                             }
@@ -2447,7 +2648,7 @@ impl App {
                 }
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.set_max_width(900.0);
-                    for (track, title, files, marks) in list {
+                    for (track, title, files, marks, _) in list {
                         let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 52.0), Sense::click());
                         let p = ui.painter();
                         p.rect_filled(rect, 0.0, if resp.hovered() { theme::card(dark).gamma_multiply(0.9) } else { theme::card(dark) });
@@ -2470,6 +2671,7 @@ impl App {
         }
         if back {
             self.sign_pub = None;
+            self.sign_toc = None;
         }
         if let Some((src, title, marks, track)) = play {
             self.play_media(&src, &title);
@@ -3867,4 +4069,26 @@ impl eframe::App for App {
         }
         self.screenshot_tick(&ctx);
     }
+}
+
+/// Linhas do índice de uma publicação em sinais (como no original): capa quadrada de 96 pt e 10 pt entre linhas.
+const SIGN_THUMB: f32 = 96.0;
+const SIGN_ROW_H: f32 = 96.0;
+const SIGN_ROW_GAP: f32 = 10.0;
+
+/// Ícone de baixar do original: nuvem em contorno com uma seta para baixo. `bg` apaga os arcos de dentro.
+fn draw_cloud(p: &egui::Painter, c: egui::Pos2, col: Color32, bg: Color32) {
+    let st = egui::Stroke::new(1.6, col);
+    let parts = [(egui::vec2(-7.0, -1.0), 5.5), (egui::vec2(1.0, -5.0), 7.0), (egui::vec2(8.0, 0.0), 5.0)];
+    for (d, r) in parts {
+        p.circle_stroke(c + d, r, st);
+    }
+    for (d, r) in parts {
+        p.circle_filled(c + d, r - 0.9, bg);
+    }
+    p.rect_filled(egui::Rect::from_min_max(c + egui::vec2(-7.0, -1.0), c + egui::vec2(8.0, 4.2)), 0.0, bg);
+    // seta
+    p.line_segment([c + egui::vec2(0.5, -2.0), c + egui::vec2(0.5, 11.0)], st);
+    p.line_segment([c + egui::vec2(-3.5, 7.0), c + egui::vec2(0.5, 11.0)], st);
+    p.line_segment([c + egui::vec2(4.5, 7.0), c + egui::vec2(0.5, 11.0)], st);
 }

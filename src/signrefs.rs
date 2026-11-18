@@ -208,6 +208,9 @@ pub fn fetch_image(lang: &str, sym: &str, issue: Option<i64>, file: &str) -> Res
     if dest.exists() {
         return Ok(dest);
     }
+    if let Some((_, p)) = fetch_images(lang, sym, issue, &[file.to_string()]).into_iter().next() {
+        return Ok(p);
+    }
     let db = ensure_db(lang, sym, issue)?;
     let url = match std::fs::read_to_string(db.with_extension("url")) {
         Ok(u) => u,
@@ -521,6 +524,135 @@ pub fn fill_titles(lang: &str, refs: &mut [(f32, Vec<Ref>)]) {
             r.label = format!("Vídeo — {}", names[&key]);
         }
     }
+}
+
+/// Uma aba do índice da publicação (ex.: "ÍNDICE", "QUADROS").
+#[derive(Clone, Debug)]
+pub struct TocTab {
+    pub title: String,
+    pub items: Vec<TocItem>,
+}
+
+#[derive(Clone, Debug)]
+pub enum TocItem {
+    /// separação ("INTRODUÇÃO", "SEÇÃO 1")
+    Section(String),
+    /// documento: linha de contexto ("CAPÍTULO 1"), título, faixa do vídeo em sinais e a capa (arquivo no .jwpub)
+    Doc { context: String, title: String, track: Option<i64>, thumb: Option<String> },
+}
+
+/// O índice como o app original mostra: `PublicationViewItem` (pai -1 = aba; com documento = linha;
+/// sem documento e com filhos = separação), cada linha com `Document.ContextTitle`/`Title`, a faixa do
+/// vídeo da parte (`Multimedia` CategoryType 1 ligada ao documento) e a capa quadrada (CategoryType 9).
+pub fn toc(db: &Path, sym: &str) -> Result<Vec<TocTab>, String> {
+    let con = rusqlite::Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| e.to_string())?;
+    let e = |e: rusqlite::Error| e.to_string();
+    let mut st = con
+        .prepare("SELECT PublicationViewItemId, ParentPublicationViewItemId, Title, DefaultDocumentId FROM PublicationViewItem ORDER BY PublicationViewItemId")
+        .map_err(e)?;
+    let items: Vec<(i64, i64, String, i64)> = st
+        .query_map([], |r| Ok((r.get(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(-1), r.get::<_, Option<String>>(2)?.unwrap_or_default(), r.get::<_, Option<i64>>(3)?.unwrap_or(-1))))
+        .map_err(e)?
+        .filter_map(Result::ok)
+        .collect();
+    let doc_info = |doc: i64| -> (String, String, Option<i64>, Option<String>) {
+        let (ctx, title): (String, String) = con
+            .query_row("SELECT ContextTitle, Title FROM Document WHERE DocumentId = ?1", [doc], |r| {
+                Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
+            })
+            .unwrap_or_default();
+        let track: Option<i64> = con
+            .query_row(
+                "SELECT m.Track FROM DocumentMultimedia dm JOIN Multimedia m ON m.MultimediaId = dm.MultimediaId \
+                 WHERE dm.DocumentId = ?1 AND m.MimeType LIKE 'video%' AND m.CategoryType = 1 AND m.KeySymbol = ?2 \
+                 ORDER BY dm.BeginParagraphOrdinal IS NOT NULL, dm.DocumentMultimediaId LIMIT 1",
+                rusqlite::params![doc, sym],
+                |r| r.get(0),
+            )
+            .ok();
+        let thumb: Option<String> = con
+            .query_row(
+                "SELECT m.FilePath FROM DocumentMultimedia dm JOIN Multimedia m ON m.MultimediaId = dm.MultimediaId \
+                 WHERE dm.DocumentId = ?1 AND m.MimeType LIKE 'image/%' AND m.CategoryType = 9 LIMIT 1",
+                [doc],
+                |r| r.get(0),
+            )
+            .ok();
+        let ctx = ctx.replace('\u{a0}', " ");
+        let ctx = if ctx.trim() == title.trim() { String::new() } else { ctx };
+        (ctx, title, track, thumb)
+    };
+    fn walk(parent: i64, items: &[(i64, i64, String, i64)], out: &mut Vec<TocItem>, info: &dyn Fn(i64) -> (String, String, Option<i64>, Option<String>)) {
+        for (id, _, title, doc) in items.iter().filter(|x| x.1 == parent) {
+            let has_children = items.iter().any(|x| x.1 == *id);
+            if *doc >= 0 {
+                let (context, t, track, thumb) = info(*doc);
+                out.push(TocItem::Doc { context, title: if t.is_empty() { title.clone() } else { t }, track, thumb });
+            } else if has_children {
+                out.push(TocItem::Section(title.replace('\u{a0}', " ")));
+            }
+            if has_children {
+                walk(*id, items, out, info);
+            }
+        }
+    }
+    let mut tabs = Vec::new();
+    for (id, parent, title, _) in &items {
+        if *parent != -1 {
+            continue;
+        }
+        let mut v = Vec::new();
+        walk(*id, &items, &mut v, &doc_info);
+        if !v.is_empty() {
+            tabs.push(TocTab { title: title.clone(), items: v });
+        }
+    }
+    if tabs.is_empty() {
+        return Err("A publicação não tem índice.".into());
+    }
+    Ok(tabs)
+}
+
+/// Várias fotos de dentro do .jwpub de uma vez (uma só leitura por pedaços); devolve arquivo → caminho.
+pub fn fetch_images(lang: &str, sym: &str, issue: Option<i64>, files: &[String]) -> Vec<(String, PathBuf)> {
+    let dir = crate::store::data_dir().join("sinais").join("fotos");
+    let dest_of = |file: &str| {
+        let safe: String = file.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' { c } else { '_' }).collect();
+        dir.join(format!("{sym}_{}_{lang}_{safe}", issue.unwrap_or(0)))
+    };
+    let mut out: Vec<(String, PathBuf)> = Vec::new();
+    let mut missing: Vec<&String> = Vec::new();
+    for f in files {
+        let d = dest_of(f);
+        if d.exists() { out.push((f.clone(), d)) } else { missing.push(f) }
+    }
+    if missing.is_empty() {
+        return out;
+    }
+    let Ok(db) = ensure_db(lang, sym, issue) else { return out };
+    let url = match std::fs::read_to_string(db.with_extension("url")) {
+        Ok(u) => u,
+        Err(_) => {
+            let Some(u) = crate::net::pub_links(lang, sym, issue, "JWPUB").ok().and_then(|l| l.of("JWPUB").first().map(|f| f.url.clone())) else { return out };
+            let _ = std::fs::write(db.with_extension("url"), &u);
+            u
+        }
+    };
+    let Ok(rr) = RangeReader::open(url.trim()) else { return out };
+    let Ok(mut outer) = zip::ZipArchive::new(rr) else { return out };
+    let Some((start, len)) = outer.by_name("contents").ok().map(|f| (f.data_start().unwrap_or(0), f.compressed_size())) else { return out };
+    let Ok(mut inner) = zip::ZipArchive::new(Slice { inner: outer.into_inner(), start, len, pos: 0 }) else { return out };
+    let _ = std::fs::create_dir_all(&dir);
+    for f in missing {
+        let mut buf = Vec::new();
+        if inner.by_name(f).ok().and_then(|mut z| z.read_to_end(&mut buf).ok()).is_some() {
+            let d = dest_of(f);
+            if std::fs::write(&d, buf).is_ok() {
+                out.push((f.clone(), d));
+            }
+        }
+    }
+    out
 }
 
 /// Referências de cada marcação mostrada (as do servidor), juntando as do banco que começam no mesmo ponto.
