@@ -171,6 +171,19 @@ pub struct Player {
     seek_to: Option<f32>,
     /// marcações do vídeo aberto (versículos, partes) e se a lista lateral está aberta
     pub markers: Vec<Marker>,
+    /// referências dentro de cada marcação (mesma ordem de `markers`; vazio = nenhuma)
+    pub marker_refs: Vec<Vec<crate::signrefs::Ref>>,
+    /// marcação com as referências abertas na lista lateral
+    ref_open: Option<usize>,
+    /// última marcação para a qual a lista lateral rolou (rola de novo quando a atual muda)
+    scrolled_to: Option<usize>,
+    /// referência escolhida na lista (o app abre o vídeo dela)
+    pub picked_ref: Option<crate::signrefs::Ref>,
+    /// há um vídeo anterior para voltar (mostra o botão Voltar) e se a pessoa clicou nele
+    pub can_back: bool,
+    pub back_clicked: bool,
+    /// ir para este ponto assim que o vídeo souber a duração (ao abrir uma referência ou voltar)
+    pub pending_seek: Option<f32>,
     show_markers: bool,
     /// pediram o reprodutor do sistema (menu de ajustes da barra)
     want_external: bool,
@@ -207,6 +220,13 @@ impl Default for Player {
             last_move: 0.0,
             volume_before_mute: 0,
             markers: Vec::new(),
+            marker_refs: Vec::new(),
+            ref_open: None,
+            scrolled_to: None,
+            picked_ref: None,
+            can_back: false,
+            back_clicked: false,
+            pending_seek: None,
             show_markers: true,
             want_external: false,
             error: None,
@@ -275,6 +295,10 @@ impl Player {
         self.show_video = true;
         self.last_move = 0.0;
         self.markers.clear();
+        self.marker_refs.clear();
+        self.ref_open = None;
+        self.scrolled_to = None;
+        self.pending_seek = None;
         self.show_markers = true;
         self.is_video = is_video;
         self.rate = rate;
@@ -321,6 +345,17 @@ impl Player {
     }
 
     /// (posição, duração) em segundos.
+    /// Aplica o `pending_seek` quando o vídeo já tem duração.
+    fn apply_pending_seek(&mut self) {
+        if let Some(t) = self.pending_seek {
+            let (_, len) = self.times();
+            if len > 0.0 {
+                self.pending_seek = None;
+                self.seek(t.min(len - 0.5).max(0.0));
+            }
+        }
+    }
+
     pub fn times(&self) -> (f32, f32) {
         let Some(vlc) = self.vlc.as_ref().filter(|_| !self.mp.is_null()) else { return (0.0, 0.0) };
         unsafe { ((vlc.mp_get_time)(self.mp).max(0) as f32 / 1000.0, (vlc.mp_get_length)(self.mp).max(0) as f32 / 1000.0) }
@@ -372,6 +407,11 @@ impl Player {
     }
 
     /// O vídeo está aparecendo na área principal do app?
+    /// Vídeo aberto que ainda não mostrou o primeiro quadro (ou que vai pular para um ponto): para a foto de teste esperar.
+    pub fn waiting_picture(&self) -> bool {
+        self.active() && self.is_video && self.show_video && (self.texture.is_none() || self.pending_seek.is_some() || (self.show_markers && self.scrolled_to != marker_at(&self.markers, self.times().0)))
+    }
+
     pub fn video_visible(&self) -> bool {
         self.active() && self.show_video && self.has_video() && self.texture.is_some()
     }
@@ -385,6 +425,7 @@ impl Player {
         use egui::{Color32, Pos2, Rect, Sense, Stroke, pos2, vec2};
         let ctx = ui.ctx().clone();
         let _ = self.frame(&ctx);
+        self.apply_pending_seek();
         let Some(t) = self.texture.clone() else { return };
         let state = self.state();
         if matches!(state, State::Playing | State::Opening) {
@@ -467,6 +508,17 @@ impl Player {
                 minimize = true;
             }
             p.line(vec![chev + vec2(-8.0, -4.0), chev + vec2(0.0, 4.0), chev + vec2(8.0, -4.0)], line);
+            // depois de abrir uma referência: voltar ao vídeo anterior no ponto em que parou
+            if self.can_back {
+                let g = p.layout_no_wrap("‹  Voltar".into(), egui::FontId::proportional(14.0), white);
+                let br = Rect::from_min_size(pos2(chev.x + 24.0, chev.y - 15.0), vec2(g.size().x + 24.0, 30.0));
+                let r = ui.interact(br, ui.id().with("video-back"), Sense::click());
+                p.rect_filled(br, 15.0, Color32::from_white_alpha(if r.hovered() { 60 } else { 36 }));
+                p.galley(br.center() - g.size() / 2.0, g, white);
+                if r.on_hover_text("Voltar ao vídeo anterior, no ponto em que parou").clicked() {
+                    self.back_clicked = true;
+                }
+            }
             let more = pos2(area.max.x - 24.0, top_y);
             let more_r = button(ui, "more", more, "Mais opções");
             for dx in [-7.0, 0.0, 7.0] {
@@ -508,24 +560,75 @@ impl Player {
                     let panel = Rect::from_min_max(pos2(area.max.x - 300.0, area.min.y + 52.0), pos2(area.max.x, area.max.y - 104.0));
                     p.rect_filled(panel, 0.0, Color32::from_rgba_unmultiplied(40, 40, 44, 215));
                     let cur = marker_at(&self.markers, pos);
+                    if self.ref_open.is_none() && std::env::var("BIBLIOTECA_TESTE_REFS").is_ok() {
+                        self.ref_open = self.marker_refs.iter().position(|r| !r.is_empty());
+                    }
                     let mut jump: Option<f32> = None;
                     let markers = self.markers.clone();
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(panel).layout(egui::Layout::top_down(egui::Align::LEFT)));
                     egui::ScrollArea::vertical().id_salt("marker-list").auto_shrink([false, false]).show(&mut child, |ui| {
+                        let all_refs = self.marker_refs.clone();
+                        let mut toggle: Option<usize> = None;
+                        let mut picked: Option<crate::signrefs::Ref> = None;
                         for (i, m) in markers.iter().enumerate() {
+                            let refs = all_refs.get(i).filter(|r| !r.is_empty());
                             let (r, resp) = ui.allocate_exact_size(vec2(panel.width(), 58.0), Sense::click());
+                            // seta à direita: abre/fecha as referências desta marcação
+                            let arrow = refs.map(|_| {
+                                let ar = Rect::from_min_max(pos2(r.max.x - 44.0, r.min.y), r.max);
+                                (ar, ui.interact(ar, ui.id().with(("marker-refs", i)), Sense::click()))
+                            });
                             let pp = ui.painter();
-                            if resp.hovered() {
+                            if resp.hovered() || arrow.as_ref().is_some_and(|a| a.1.hovered()) {
                                 pp.rect_filled(r, 0.0, Color32::from_white_alpha(18));
                             }
                             if cur == Some(i) {
                                 pp.rect_filled(Rect::from_min_size(r.min, vec2(3.0, r.height())), 0.0, white);
                             }
-                            pp.text(pos2(r.min.x + 14.0, r.min.y + 19.0), egui::Align2::LEFT_CENTER, &m.label, egui::FontId::proportional(15.0), white);
+                            let lw = panel.width() - if refs.is_some() { 60.0 } else { 24.0 };
+                            let g = pp.layout(m.label.clone(), egui::FontId::proportional(15.0), white, lw);
+                            pp.galley(pos2(r.min.x + 14.0, r.min.y + 19.0 - g.rows[0].height() / 2.0), g, white);
                             pp.text(pos2(r.min.x + 14.0, r.min.y + 40.0), egui::Align2::LEFT_CENTER, mmss(m.duration), egui::FontId::proportional(13.0), Color32::from_white_alpha(200));
+                            let open = self.ref_open == Some(i);
+                            if let Some((ar, a)) = arrow {
+                                let c = ar.center();
+                                if a.hovered() {
+                                    pp.circle_filled(c, 15.0, Color32::from_white_alpha(28));
+                                }
+                                let d = if open { -1.0 } else { 1.0 };
+                                pp.add(egui::Shape::line(vec![c + vec2(-6.0, -3.0 * d), c + vec2(0.0, 3.0 * d), c + vec2(6.0, -3.0 * d)], Stroke::new(1.7, white)));
+                                if a.on_hover_text(if open { "Esconder as referências" } else { "Mostrar as referências" }).clicked() {
+                                    toggle = Some(i);
+                                }
+                            }
+                            if cur == Some(i) && self.scrolled_to != cur && self.pending_seek.is_none() {
+                                resp.scroll_to_me(Some(egui::Align::Center));
+                                self.scrolled_to = cur;
+                            }
                             if resp.on_hover_text("Ir para esta marcação").clicked() {
                                 jump = Some(m.start);
                             }
+                            if open {
+                                for (k, rf) in refs.into_iter().flatten().enumerate() {
+                                    let (rr, rresp) = ui.allocate_exact_size(vec2(panel.width(), 36.0), Sense::click());
+                                    let pp = ui.painter();
+                                    pp.rect_filled(rr, 0.0, Color32::from_white_alpha(if rresp.hovered() { 26 } else { 10 }));
+                                    let icon = if matches!(rf.target, crate::signrefs::Target::Bible { .. }) { "📖" } else { "▶" };
+                                    pp.text(pos2(rr.min.x + 26.0, rr.center().y), egui::Align2::LEFT_CENTER, icon, egui::FontId::proportional(13.0), REF_COLOR);
+                                    let g = pp.layout_no_wrap(crate::reader::short(&rf.label, 34), egui::FontId::proportional(14.0), REF_COLOR);
+                                    pp.galley(pos2(rr.min.x + 46.0, rr.center().y - g.size().y / 2.0), g, REF_COLOR);
+                                    let _ = k;
+                                    if rresp.on_hover_text(format!("Abrir {} no ponto citado", rf.label)).clicked() {
+                                        picked = Some(rf.clone());
+                                    }
+                                }
+                            }
+                        }
+                        if let Some(i) = toggle {
+                            self.ref_open = if self.ref_open == Some(i) { None } else { Some(i) };
+                        }
+                        if picked.is_some() {
+                            self.picked_ref = picked;
                         }
                     });
                     if let Some(t) = jump {
@@ -725,6 +828,7 @@ impl Player {
         }
         let ctx = ui.ctx().clone();
         let _ = self.frame(&ctx);
+        self.apply_pending_seek();
         let state = self.state();
         if matches!(state, State::Playing | State::Opening) {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
@@ -860,6 +964,8 @@ pub fn marker_at(markers: &[Marker], pos: f32) -> Option<usize> {
 /// `seekToPrevious` (`AbstractC2230e.i()`) vai ao item anterior se existe e a posição ≤ `getMaxSeekToPreviousPosition()`
 /// (`K.P()` = 3000 ms fixo), senão volta ao começo do item atual; `seekToNext` vai ao próximo.
 pub const MARKER_RESTART_S: f32 = 3.0;
+/// Cor das referências na lista lateral (a mesma dos links do leitor no tema escuro, #9fb9e3).
+pub const REF_COLOR: egui::Color32 = egui::Color32::from_rgb(0x9f, 0xb9, 0xe3);
 pub fn marker_target(markers: &[Marker], pos: f32, forward: bool) -> Option<f32> {
     let i = marker_at(markers, pos);
     if forward {

@@ -15,6 +15,11 @@ pub const MEDIATOR: &str = "https://app.jw-cdn.org/apis/mediator/v1/categories/"
 pub const CATALOG_MANIFEST: &str = "https://app.jw-cdn.org/catalogs/publications/v4/manifest.json";
 pub const CATALOG_BASE: &str = "https://app.jw-cdn.org/catalogs/publications/v4/";
 
+/// O cliente HTTP do app (para outros módulos).
+pub fn agent_pub() -> ureq::Agent {
+    agent()
+}
+
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(600)))
@@ -113,7 +118,19 @@ fn hms(s: &str) -> f32 {
     s.split(':').fold(0.0, |acc, p| acc * 60.0 + p.parse::<f32>().unwrap_or(0.0))
 }
 
+/// Marcações do servidor; ele repete a mesma marcação uma vez por parágrafo que ela cobre
+/// (ex.: "Título" quatro vezes, mepsParagraphId 1 a 4), então as repetidas (mesmo rótulo e início) viram uma só.
 fn parse_markers(v: &Value) -> Vec<crate::player::Marker> {
+    let mut out: Vec<crate::player::Marker> = Vec::new();
+    for m in parse_markers_raw(v) {
+        if !out.iter().any(|o| o.label == m.label && (o.start - m.start).abs() < 0.01) {
+            out.push(m);
+        }
+    }
+    out
+}
+
+fn parse_markers_raw(v: &Value) -> Vec<crate::player::Marker> {
     v["markers"]["markers"]
         .as_array()
         .into_iter()

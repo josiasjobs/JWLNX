@@ -18,6 +18,7 @@ mod player;
 mod reader;
 mod refs;
 mod rtf;
+mod signrefs;
 mod store;
 mod theme;
 mod userdata;

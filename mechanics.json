@@ -830,6 +830,44 @@
    "value": "← / → = marcação anterior / próxima (mesma regra dos botões, 3 s); ↑ / ↓ = velocidade seguinte / anterior da lista 0,6…2,0× (para nas pontas, grava como a escolha da pessoa); aviso no meio do vídeo por 1,2 s",
    "source": "pedido da pessoa; lista de velocidades do MediaControlsHelper",
    "estimated": true
+  },
+  {
+   "name": "sinais_referencias_fonte",
+   "group": "reprodutor",
+   "value": "referências de uma marcação = banco do .jwpub da publicação na língua de sinais: Multimedia(KeySymbol, Track, MimeType video) → VideoMarker (StartTimeTicks ÷ 10 000 000 = s) → VideoMarkerParagraphLocation → DocumentParagraph(DocumentId, ParagraphIndex) → BibleCitation(ParagraphOrdinal) → Hyperlink.Link jwpub://b/NWTR/l:c:v-l:c:v, e DocumentInternalLink(Begin..EndParagraphOrdinal) → InternalLink(Caption, MepsDocumentId, BeginParagraphOrdinal)",
+   "source": "rr_LSB.jwpub (tabelas do banco, sem o texto protegido); APK classes2.dex Pa.z: SignLanguage(1), SignLanguageQuotedScripture(5); Fa.c.a junta os vídeos desses tipos por versículo"
+  },
+  {
+   "name": "sinais_referencias_download",
+   "group": "reprodutor",
+   "value": "só o banco é baixado: o .jwpub guarda 'contents' sem compressão (método 0), então o .db é lido por pedaços com HTTP Range (blocos de 256 KB; rr: ~1,2 MB de 39 MB); guardado em sinais/<símbolo>_<edição>_<idioma>.db",
+   "source": "rr_LSB.jwpub: contents compress_type 0; servidor responde accept-ranges: bytes"
+  },
+  {
+   "name": "sinais_referencias_alinhar",
+   "group": "reprodutor",
+   "value": "cada marcação do servidor recebe as referências das marcações do banco que começam a até 0,1 s dela (servidor em ms 2,001 s × banco 2,002 s)",
+   "source": "comparação rr track 3 servidor × banco",
+   "estimated": true
+  },
+  {
+   "name": "sinais_marcacoes_repetidas",
+   "group": "reprodutor",
+   "value": "o servidor repete a mesma marcação uma vez por parágrafo (mepsParagraphId); marcações com mesmo rótulo e início viram uma só (rr cap. 1: 66 → 57, igual ao banco)",
+   "source": "GETPUBMEDIALINKS rr LSB track 3 × VideoMarker do banco"
+  },
+  {
+   "name": "sinais_referencia_versiculo",
+   "group": "reprodutor",
+   "value": "referência da Bíblia abre GETPUBMEDIALINKS pub=nwt booknum=<livro> track=<capítulo> MP4 na língua de sinais, no início da marcação do versículo (verseNumber / rótulo terminado em :<v>)",
+   "source": "resposta do servidor (markers.type=bible, verseNumber)"
+  },
+  {
+   "name": "sinais_voltar",
+   "group": "reprodutor",
+   "value": "ao abrir uma referência o vídeo atual (endereço, marcações, referências, ponto) vai para uma pilha; o botão ‹ Voltar (ao lado do ⌄) volta ao anterior no ponto em que parou; tocar outra mídia esvazia a pilha",
+   "source": "pedido da pessoa",
+   "estimated": true
   }
  ]
 }

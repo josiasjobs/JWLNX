@@ -73,6 +73,10 @@ enum Msg {
     MeetingJwpub { res: Result<LocalPub, String> },
     /// partes em vídeo de uma publicação em língua de sinais (chave = símbolo:edição)
     SignParts { key: String, res: Result<Vec<SignPart>, String> },
+    /// referências das marcações do vídeo `src` (do banco do .jwpub em sinais)
+    SignRefs { src: String, refs: Vec<(f32, Vec<crate::signrefs::Ref>)> },
+    /// vídeo de uma referência pronto para tocar (capítulo da Bíblia em sinais, no versículo)
+    RefVideo { res: Result<(String, String, Vec<crate::player::Marker>, f32), String> },
     /// vídeo da reunião (língua de sinais)
     MeetingVideo { key: String, files: Vec<(String, String, u64)>, markers: Vec<crate::player::Marker>, title: String },
     /// vídeos de um livro da Bíblia em língua de sinais
@@ -105,6 +109,13 @@ const WATCH_NOW: Color32 = Color32::from_rgb(0x80, 0x5d, 0xaa);
 
 /// Uma parte em vídeo de uma publicação em língua de sinais: faixa, título, arquivos (qualidade, endereço, tamanho)
 /// e marcações.
+/// Vídeo em língua de sinais tocando agora, com a origem dele (para ler as referências das marcações):
+/// (idioma, símbolo, edição, faixa).
+type SignCtx = (String, String, Option<i64>, i64);
+
+/// Vídeo deixado para trás ao abrir uma referência: (endereço, título, marcações, referências, ponto, origem).
+type BackEntry = (String, String, Vec<crate::player::Marker>, Vec<Vec<crate::signrefs::Ref>>, f32, Option<SignCtx>);
+
 type SignPart = (i64, String, Vec<(String, String, u64)>, Vec<crate::player::Marker>);
 
 /// O que foi feito num cartão de publicação.
@@ -187,6 +198,9 @@ pub struct App {
     sign_autoplay: Option<i64>,
     /// publicação aberta em língua de sinais (na própria aba): a publicação e as partes em vídeo
     sign_pub: Option<(PubRow, Option<Result<Vec<SignPart>, String>>)>,
+    /// origem do vídeo em sinais que está tocando e a pilha de vídeos para o botão Voltar
+    sign_ctx: Option<SignCtx>,
+    video_back: Vec<BackEntry>,
     /// reuniões em língua de sinais: vídeo da semana (chave "símbolo:edição:faixa" → arquivos, marcações, título)
     meet_video: HashMap<String, (Vec<(String, String, u64)>, Vec<crate::player::Marker>, String)>,
     sign_bible: HashMap<i64, Result<Vec<(i64, Vec<(String, String, u64)>, Vec<crate::player::Marker>)>, String>>,
@@ -278,6 +292,8 @@ impl App {
             sign_bible: HashMap::new(),
             sign_autoplay: None,
             sign_pub: None,
+            sign_ctx: None,
+            video_back: Vec::new(),
             meet_video: HashMap::new(),
             test_meeting_done: false,
             meeting_fallback: None,
@@ -326,12 +342,121 @@ impl App {
 
     /// Toca áudio/vídeo dentro do app (VLC embutido); sem VLC, abre no reprodutor do sistema.
     pub fn play_media(&mut self, src: &str, title: &str) {
+        self.video_back.clear();
+        self.sign_ctx = None;
         let ctx = self.ctx.clone();
         let video = net::is_video(src);
         let rate = if video { self.settings.video_speed } else { self.settings.audio_speed };
         if let Err(e) = self.player.play(&ctx, src, title, video, rate) {
             self.notify(format!("{e} Abrindo no reprodutor do sistema."));
             net::open_external(src);
+        }
+    }
+
+    /// Toca sem esquecer a pilha do Voltar (referências e volta), começando em `start`.
+    fn play_keep(&mut self, src: &str, title: &str, markers: Vec<crate::player::Marker>, refs: Vec<Vec<crate::signrefs::Ref>>, start: f32, ctx: Option<SignCtx>) {
+        let rate = self.settings.video_speed;
+        if let Err(e) = self.player.play(&self.ctx.clone(), src, title, true, rate) {
+            self.notify(e);
+            return;
+        }
+        self.player.markers = markers;
+        self.player.marker_refs = refs;
+        if start > 0.05 {
+            self.player.pending_seek = Some(start);
+        }
+        self.sign_ctx = ctx.clone();
+        if let Some(c) = ctx {
+            if self.player.marker_refs.is_empty() {
+                self.load_sign_refs(c);
+            }
+        }
+    }
+
+    /// Lê (em segundo plano) as referências das marcações do vídeo em sinais que está tocando.
+    fn load_sign_refs(&mut self, c: SignCtx) {
+        let src = self.player.source.clone();
+        let (lang, sym, issue, track) = c;
+        self.spawn(&format!("sinais-refs:{src}"), "Lendo as referências do vídeo", move |tx, _| {
+            // sem banco ou sem referências: as marcações ficam sem a seta, sem aviso
+            if let Ok(db) = crate::signrefs::ensure_db(&lang, &sym, issue) {
+                if let Ok(refs) = crate::signrefs::refs_for(&db, &sym, track) {
+                    let _ = tx.send(Msg::SignRefs { src, refs });
+                }
+            }
+            Ok(())
+        });
+    }
+
+    /// Clique numa referência da lista lateral: guarda o vídeo atual (para o Voltar) e abre o citado no ponto exato.
+    fn open_sign_ref(&mut self, rf: crate::signrefs::Ref) {
+        let pos = self.player.times().0;
+        self.video_back.push((
+            self.player.source.clone(),
+            self.player.title.clone(),
+            self.player.markers.clone(),
+            self.player.marker_refs.clone(),
+            pos,
+            self.sign_ctx.clone(),
+        ));
+        let lang = self.lang();
+        let pref = self.settings.video_res.clone();
+        match rf.target {
+            crate::signrefs::Target::Track { track, start } => {
+                let part = self.sign_pub.as_ref().and_then(|(_, p)| p.as_ref()).and_then(|p| p.as_ref().ok()).and_then(|l| l.iter().find(|p| p.0 == track).cloned());
+                let ctx = self.sign_ctx.clone().map(|(l, s, i, _)| (l, s, i, track));
+                match part {
+                    Some((_, title, files, marks)) => {
+                        if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
+                            self.play_keep(&f.1, &title, marks, Vec::new(), start, ctx);
+                        }
+                    }
+                    None => {
+                        // fora da lista aberta (ex.: reunião): busca a parte no servidor
+                        let Some((l, s, i, t)) = ctx else {
+                            self.video_back.pop();
+                            return;
+                        };
+                        let ctx2 = (l.clone(), s.clone(), i, t);
+                        self.spawn(&format!("ref-parte:{s}:{t}"), "Abrindo a referência", move |tx, _| {
+                            let res = net::media_links(&l, Some(&s), None, i, Some(t), "MP4").and_then(|links| {
+                                let files = links.of("MP4");
+                                let f = files.iter().find(|f| f.label.eq_ignore_ascii_case(&pref)).or_else(|| files.last()).ok_or("Esta parte não tem vídeo.")?;
+                                let marks = files.iter().find(|f| !f.markers.is_empty()).map(|f| f.markers.clone()).unwrap_or_default();
+                                Ok((f.url.clone(), f.title.clone(), marks, start))
+                            });
+                            let _ = tx.send(Msg::RefVideo { res });
+                            let _ = ctx2;
+                            Ok(())
+                        });
+                    }
+                }
+            }
+            crate::signrefs::Target::Bible { book, chapter, verse } => {
+                let label = rf.label.clone();
+                self.spawn(&format!("ref-biblia:{book}:{chapter}:{verse}"), "Abrindo o versículo", move |tx, _| {
+                    let res = net::media_links(&lang, Some(&format!("nwt&booknum={book}")), None, None, Some(chapter), "MP4").and_then(|links| {
+                        let files: Vec<_> = links.of("MP4").into_iter().filter(|f| f.booknum == book && f.track == chapter && !f.url.ends_with(".zip")).collect();
+                        let f = files
+                            .iter()
+                            .find(|f| f.label.eq_ignore_ascii_case(&pref))
+                            .or_else(|| files.last())
+                            .ok_or_else(|| format!("{label} ainda não tem vídeo nesta língua de sinais."))?;
+                        let marks = files.iter().find(|f| !f.markers.is_empty()).map(|f| f.markers.clone()).unwrap_or_default();
+                        let start = crate::signrefs::verse_start(&marks, verse);
+                        Ok((f.url.clone(), format!("{} {chapter}", crate::booknames::PT[(book - 1).clamp(0, 65) as usize]), marks, start))
+                    });
+                    let _ = tx.send(Msg::RefVideo { res });
+                    Ok(())
+                });
+            }
+        }
+    }
+
+    /// Botão Voltar do vídeo: o anterior, no ponto em que parou.
+    fn video_go_back(&mut self) {
+        if let Some((src, title, markers, refs, pos, ctx)) = self.video_back.pop() {
+            self.play_keep(&src, &title, markers, refs, pos, ctx);
         }
     }
 
@@ -851,6 +976,19 @@ impl App {
                         }
                     }
                 }
+                Msg::SignRefs { src, refs } => {
+                    if self.player.source == src {
+                        self.player.marker_refs = crate::signrefs::align(&self.player.markers, &refs);
+                    }
+                }
+                Msg::RefVideo { res } => match res {
+                    Ok((src, title, markers, start)) => self.play_keep(&src, &title, markers, Vec::new(), start, None),
+                    Err(e) => {
+                        // não abriu: continua no vídeo de antes
+                        self.video_back.pop();
+                        self.notify(e);
+                    }
+                },
                 Msg::MeetingVideo { key, files, markers, title } => {
                     self.meet_video.insert(key, (files, markers, title));
                 }
@@ -2207,7 +2345,7 @@ impl App {
         let Some((row, parts)) = self.sign_pub.clone() else { return };
         let lang = self.lang();
         let mut back = false;
-        let mut play: Option<(String, String, Vec<crate::player::Marker>)> = None;
+        let mut play: Option<(String, String, Vec<crate::player::Marker>, i64)> = None;
         ui.horizontal(|ui| {
             if ui.button("‹ Publicações").clicked() {
                 back = true;
@@ -2243,6 +2381,17 @@ impl App {
                 ui.label(RichText::new(format!("Esta publicação ainda não tem vídeos em {}.", store::lang_name(&lang))).color(theme::muted(dark)));
             }
             Some(Ok(list)) => {
+                // teste: BIBLIOTECA_TESTE_FAIXA=N toca a parte N assim que a lista aparece
+                static FAIXA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                if let Some(n) = std::env::var("BIBLIOTECA_TESTE_FAIXA").ok().and_then(|v| v.parse::<i64>().ok()) {
+                    if !FAIXA.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                        if let Some((track, title, files, marks)) = list.iter().find(|p| p.0 == n) {
+                            if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
+                                play = Some((f.1.clone(), title.clone(), marks.clone(), *track));
+                            }
+                        }
+                    }
+                }
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.set_max_width(900.0);
                     for (track, title, files, marks) in list {
@@ -2258,7 +2407,7 @@ impl App {
                         }
                         if resp.clicked() {
                             if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
-                                play = Some((f.1.clone(), title.clone(), marks.clone()));
+                                play = Some((f.1.clone(), title.clone(), marks.clone(), *track));
                             }
                         }
                         ui.add_space(3.0);
@@ -2269,9 +2418,13 @@ impl App {
         if back {
             self.sign_pub = None;
         }
-        if let Some((src, title, marks)) = play {
+        if let Some((src, title, marks, track)) = play {
             self.play_media(&src, &title);
             self.player.markers = marks;
+            let (sym, issue) = row.api_pub();
+            let c = (lang.clone(), sym, issue, track);
+            self.sign_ctx = Some(c.clone());
+            self.load_sign_refs(c);
         }
     }
 
@@ -2966,6 +3119,9 @@ impl App {
             if let Some(f) = files.iter().find(|f| f.0.eq_ignore_ascii_case(&pref)).or_else(|| files.last()) {
                 self.play_media(&f.1, &title);
                 self.player.markers = markers;
+                let c = (self.lang(), loc.key_symbol.clone(), Some(loc.issue / 100), loc.track.unwrap_or(0));
+                self.sign_ctx = Some(c.clone());
+                self.load_sign_refs(c);
             }
             return;
         }
@@ -3422,7 +3578,7 @@ impl App {
         self.frames += 1;
         ctx.request_repaint();
         // com mídia tocando, a foto espera alguns segundos de reprodução
-        let playing_early = self.player.active() && self.player.times().0 < 6.0 && self.frames < 1500;
+        let playing_early = (self.player.active() && (self.player.times().0 < 6.0 || self.player.waiting_picture()) || (std::env::var("BIBLIOTECA_TESTE_VOLTAR").is_ok() && !self.video_back.is_empty()) || (self.player.active() && std::env::var("BIBLIOTECA_TESTE_REF").is_ok() && self.player.times().0 <= 4.5)) && self.frames < 1500;
         // teste (BIBLIOTECA_TESTE_BAIXAR=N): clica no N-ésimo cartão do catálogo e fotografa no meio do download
         let test_tap: Option<usize> = std::env::var("BIBLIOTECA_TESTE_BAIXAR").ok().and_then(|v| v.parse().ok());
         if let Some(n) = test_tap {
@@ -3490,6 +3646,36 @@ impl eframe::App for App {
             self.settings.save();
         }
         self.update_reader_audio();
+        // teste: BIBLIOTECA_TESTE_REF=N abre a N-ésima referência da 1ª marcação que tem referências;
+        // BIBLIOTECA_TESTE_VOLTAR=1 aperta Voltar quando o vídeo da referência já está no ponto
+        {
+            static REF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            static VOLTAR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            use std::sync::atomic::Ordering::Relaxed;
+            if let Some(n) = std::env::var("BIBLIOTECA_TESTE_REF").ok().and_then(|v| v.parse::<usize>().ok()) {
+                if !REF.load(Relaxed) && self.player.times().0 > 4.0 {
+                    if let Some(r) = self.player.marker_refs.iter().find(|r| !r.is_empty()).and_then(|r| r.get(n).or(r.last())) {
+                        REF.store(true, Relaxed);
+                        self.player.picked_ref = Some(r.clone());
+                    }
+                }
+                if REF.load(Relaxed) && std::env::var("BIBLIOTECA_TESTE_VOLTAR").is_ok() && !self.video_back.is_empty() && self.player.pending_seek.is_none() && self.player.times().1 > 0.0 {
+                    if VOLTAR.fetch_add(1, Relaxed) == 30 {
+                        self.player.back_clicked = true;
+                    }
+                }
+            }
+        }
+        if let Some(rf) = self.player.picked_ref.take() {
+            self.open_sign_ref(rf);
+        }
+        if std::mem::take(&mut self.player.back_clicked) {
+            self.video_go_back();
+        }
+        if !self.player.active() {
+            self.video_back.clear();
+        }
+        self.player.can_back = !self.video_back.is_empty();
         if video {
             // o vídeo fica na própria janela do app, no lugar do conteúdo
             self.player.video_view(ui);
