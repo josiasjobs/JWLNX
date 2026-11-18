@@ -76,7 +76,9 @@ enum Msg {
     /// referências das marcações do vídeo `src` (do banco do .jwpub em sinais)
     SignRefs { src: String, refs: Vec<(f32, Vec<crate::signrefs::Ref>)> },
     /// vídeo de uma referência pronto para tocar (capítulo da Bíblia em sinais, no versículo)
-    RefVideo { res: Result<(String, String, Vec<crate::player::Marker>, f32), String> },
+    RefVideo { res: Result<(String, String, Vec<crate::player::Marker>, f32), String>, ctx: Option<SignCtx> },
+    /// foto citada numa marcação, já baixada do .jwpub: (arquivo, descrição)
+    RefImage { res: Result<(std::path::PathBuf, String), String> },
     /// vídeo da reunião (língua de sinais)
     MeetingVideo { key: String, files: Vec<(String, String, u64)>, markers: Vec<crate::player::Marker>, title: String },
     /// vídeos de um livro da Bíblia em língua de sinais
@@ -201,6 +203,10 @@ pub struct App {
     /// origem do vídeo em sinais que está tocando e a pilha de vídeos para o botão Voltar
     sign_ctx: Option<SignCtx>,
     video_back: Vec<BackEntry>,
+    /// foto de uma referência aberta por cima do vídeo (que fica pausado): arquivo e descrição
+    ref_image: Option<(std::path::PathBuf, String)>,
+    ref_image_view: crate::player::ImageViewState,
+    ref_textures: HashMap<std::path::PathBuf, Option<egui::TextureHandle>>,
     /// reuniões em língua de sinais: vídeo da semana (chave "símbolo:edição:faixa" → arquivos, marcações, título)
     meet_video: HashMap<String, (Vec<(String, String, u64)>, Vec<crate::player::Marker>, String)>,
     sign_bible: HashMap<i64, Result<Vec<(i64, Vec<(String, String, u64)>, Vec<crate::player::Marker>)>, String>>,
@@ -294,6 +300,9 @@ impl App {
             sign_pub: None,
             sign_ctx: None,
             video_back: Vec::new(),
+            ref_image: None,
+            ref_image_view: Default::default(),
+            ref_textures: HashMap::new(),
             meet_video: HashMap::new(),
             test_meeting_done: false,
             meeting_fallback: None,
@@ -380,7 +389,8 @@ impl App {
         self.spawn(&format!("sinais-refs:{src}"), "Lendo as referências do vídeo", move |tx, _| {
             // sem banco ou sem referências: as marcações ficam sem a seta, sem aviso
             if let Ok(db) = crate::signrefs::ensure_db(&lang, &sym, issue) {
-                if let Ok(refs) = crate::signrefs::refs_for(&db, &sym, track) {
+                if let Ok(mut refs) = crate::signrefs::refs_for(&db, &sym, track) {
+                    crate::signrefs::fill_titles(&lang, &mut refs);
                     let _ = tx.send(Msg::SignRefs { src, refs });
                 }
             }
@@ -425,12 +435,46 @@ impl App {
                                 let marks = files.iter().find(|f| !f.markers.is_empty()).map(|f| f.markers.clone()).unwrap_or_default();
                                 Ok((f.url.clone(), f.title.clone(), marks, start))
                             });
-                            let _ = tx.send(Msg::RefVideo { res });
+                            let _ = tx.send(Msg::RefVideo { res, ctx: None });
                             let _ = ctx2;
                             Ok(())
                         });
                     }
                 }
+            }
+            crate::signrefs::Target::Image { file, caption } => {
+                // a foto não troca de vídeo: não entra na pilha do Voltar
+                self.video_back.pop();
+                let Some((l, s, i, _)) = self.sign_ctx.clone() else { return };
+                self.spawn(&format!("ref-foto:{s}:{file}"), "Abrindo a foto", move |tx, _| {
+                    let res = crate::signrefs::fetch_image(&l, &s, i, &file).map(|p| (p, caption));
+                    let _ = tx.send(Msg::RefImage { res });
+                    Ok(())
+                });
+            }
+            crate::signrefs::Target::Media { sym, track, issue, start, para } => {
+                let label = rf.label.clone();
+                let ctx: SignCtx = (lang.clone(), sym.clone(), (issue > 0).then_some(issue), track);
+                self.spawn(&format!("ref-midia:{sym}:{issue}:{track}"), "Abrindo a referência", move |tx, _| {
+                    let res = net::media_links(&lang, Some(&sym), None, (issue > 0).then_some(issue), Some(track), "MP4").and_then(|links| {
+                        let files: Vec<_> = links.of("MP4").into_iter().filter(|f| !f.url.ends_with(".zip")).collect();
+                        let f = files
+                            .iter()
+                            .find(|f| f.label.eq_ignore_ascii_case(&pref))
+                            .or_else(|| files.last())
+                            .ok_or_else(|| format!("{label}: ainda sem vídeo nesta língua de sinais."))?;
+                        let marks = files.iter().find(|f| !f.markers.is_empty()).map(|f| f.markers.clone()).unwrap_or_default();
+                        let at = if start > 0.05 {
+                            start
+                        } else {
+                            let labels: Vec<(String, f32)> = marks.iter().map(|m| (m.label.clone(), m.start)).collect();
+                            para.as_deref().and_then(|p| crate::signrefs::paragraph_marker(&labels, p)).unwrap_or(0.0)
+                        };
+                        Ok((f.url.clone(), f.title.clone(), marks, at))
+                    });
+                    let _ = tx.send(Msg::RefVideo { res, ctx: Some(ctx) });
+                    Ok(())
+                });
             }
             crate::signrefs::Target::Bible { book, chapter, verse } => {
                 let label = rf.label.clone();
@@ -446,7 +490,7 @@ impl App {
                         let start = crate::signrefs::verse_start(&marks, verse);
                         Ok((f.url.clone(), format!("{} {chapter}", crate::booknames::PT[(book - 1).clamp(0, 65) as usize]), marks, start))
                     });
-                    let _ = tx.send(Msg::RefVideo { res });
+                    let _ = tx.send(Msg::RefVideo { res, ctx: None });
                     Ok(())
                 });
             }
@@ -981,8 +1025,17 @@ impl App {
                         self.player.marker_refs = crate::signrefs::align(&self.player.markers, &refs);
                     }
                 }
-                Msg::RefVideo { res } => match res {
-                    Ok((src, title, markers, start)) => self.play_keep(&src, &title, markers, Vec::new(), start, None),
+                Msg::RefImage { res } => match res {
+                    Ok((path, caption)) => {
+                        if self.player.state() == crate::player::State::Playing {
+                            self.player.toggle_pause();
+                        }
+                        self.ref_image = Some((path, caption));
+                    }
+                    Err(e) => self.notify(e),
+                },
+                Msg::RefVideo { res, ctx } => match res {
+                    Ok((src, title, markers, start)) => self.play_keep(&src, &title, markers, Vec::new(), start, ctx),
                     Err(e) => {
                         // não abriu: continua no vídeo de antes
                         self.video_back.pop();
@@ -3652,9 +3705,18 @@ impl eframe::App for App {
             static REF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             static VOLTAR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             use std::sync::atomic::Ordering::Relaxed;
-            if let Some(n) = std::env::var("BIBLIOTECA_TESTE_REF").ok().and_then(|v| v.parse::<usize>().ok()) {
+            // "N" = N-ésima referência da 1ª marcação com referências; "M,N" = da marcação M
+            let want: Option<(Option<usize>, usize)> = std::env::var("BIBLIOTECA_TESTE_REF").ok().and_then(|v| match v.split_once(',') {
+                Some((m, n)) => Some((m.trim().parse().ok(), n.trim().parse().ok()?)),
+                None => Some((None, v.trim().parse().ok()?)),
+            });
+            if let Some((m, n)) = want {
                 if !REF.load(Relaxed) && self.player.times().0 > 4.0 {
-                    if let Some(r) = self.player.marker_refs.iter().find(|r| !r.is_empty()).and_then(|r| r.get(n).or(r.last())) {
+                    let list = match m {
+                        Some(m) => self.player.marker_refs.get(m).filter(|r| !r.is_empty()),
+                        None => self.player.marker_refs.iter().find(|r| !r.is_empty()),
+                    };
+                    if let Some(r) = list.and_then(|r| r.get(n).or(r.last())) {
                         REF.store(true, Relaxed);
                         self.player.picked_ref = Some(r.clone());
                     }
@@ -3674,9 +3736,23 @@ impl eframe::App for App {
         }
         if !self.player.active() {
             self.video_back.clear();
+            self.ref_image = None;
         }
         self.player.can_back = !self.video_back.is_empty();
-        if video {
+        if video && self.ref_image.is_some() {
+            // foto citada numa marcação: no lugar do vídeo, com o layout do visualizador; fechar volta ao vídeo
+            let (path, caption) = self.ref_image.clone().unwrap();
+            let tex = crate::reader::load_texture(&mut self.ref_textures, ui.ctx(), &path);
+            let title = self.player.title.clone();
+            let act = crate::player::image_view(ui, tex.as_ref(), &title, &caption, "", 0, 1, &mut self.ref_image_view);
+            if act.close {
+                self.ref_image = None;
+                self.ref_image_view = Default::default();
+                if self.player.state() == crate::player::State::Paused {
+                    self.player.toggle_pause();
+                }
+            }
+        } else if video {
             // o vídeo fica na própria janela do app, no lugar do conteúdo
             self.player.video_view(ui);
             if let Some((v, r)) = self.player.speed_changed.take() {

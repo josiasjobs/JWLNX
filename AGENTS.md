@@ -22,7 +22,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 - Fotografar o catálogo no meio de um download (teste, com `--section publicacoes`): variável `BIBLIOTECA_TESTE_BAIXAR=N` (clica no N-ésimo cartão; com `BIBLIOTECA_TESTE_CANCELAR=1` clica de novo e cancela).
 - Clicar no fone do leitor assim que ele aparece (teste, com `--screenshot`): variável `BIBLIOTECA_TESTE_OUVIR=1`.
 - Apertar teclas no vídeo assim que ele tem duração (teste): variável `BIBLIOTECA_TESTE_TECLAS="cima,direita,esquerda,baixo"` (uma por quadro).
-- Vídeos em sinais com referências (teste, com `BIBLIOTECA_TESTE_BAIXAR=N --section publicacoes`): `BIBLIOTECA_TESTE_FAIXA=N` toca a parte N; `BIBLIOTECA_TESTE_REFS=1` abre a lista da 1ª marcação com referências; `BIBLIOTECA_TESTE_REF=N` abre a N-ésima referência dela (depois de 4 s); `BIBLIOTECA_TESTE_VOLTAR=1` aperta Voltar em seguida.
+- Vídeos em sinais com referências (teste, com `BIBLIOTECA_TESTE_BAIXAR=N --section publicacoes`): `BIBLIOTECA_TESTE_FAIXA=N` toca a parte N; `BIBLIOTECA_TESTE_REFS=1` abre a lista da 1ª marcação com referências; `BIBLIOTECA_TESTE_REF=N` abre a N-ésima referência dela (depois de 4 s; `M,N` = da marcação M; também com `BIBLIOTECA_TESTE_REUNIAO=0 --section reunioes`); `BIBLIOTECA_TESTE_VOLTAR=1` aperta Voltar em seguida.
 - Manter os controles do vídeo à mostra na foto da tela (teste): variável `BIBLIOTECA_TESTE_CONTROLES=1`.
 - Abrir a imagem N ampliada (teste, com `--open <.jwpub> --doc`): variável `BIBLIOTECA_TESTE_AMPLIAR=N`.
 - Selecionar um trecho e abrir as cores de marcação (teste): variável `BIBLIOTECA_TESTE_SELECAO="bloco,letra,bloco,letra"`.
@@ -46,7 +46,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 - `src/booknames.rs` — nomes dos 66 livros em português, GERADOS do `mepsunit.db` (Bíblia em língua de sinais, que é só vídeo).
 - `src/langs.rs` — tabela de idiomas GERADA a partir do `mepsunit.db` da versão Windows (não editar à mão); `EXTRA` traz o código ISO 639-3 e o idioma escrito associado de cada língua de sinais (o catálogo de publicações usa esse idioma escrito).
 - `src/player.rs` — reprodutor interno (libvlc): barra de controles embaixo, o vídeo na área principal da própria janela (`video_view`) e o visualizador de imagens com o mesmo layout (`image_view`).
-- `src/signrefs.rs` — referências dentro das marcações dos vídeos em língua de sinais: lê só o banco do `.jwpub` em sinais (HTTP Range) e liga marcação → parágrafo → versículos/partes citadas.
+- `src/signrefs.rs` — referências dentro das marcações dos vídeos em língua de sinais: lê só o banco do `.jwpub` em sinais (HTTP Range) e liga marcação → parágrafo → trechos de outras publicações, fotos, vídeos, versículos e partes citadas.
 - `src/refs.rs` — referências no texto (versículos, notas, outras publicações, vídeos) que abrem no painel lateral.
 - `src/epub.rs` — EPUB (OPF, índice nav/ncx, navegação de livros/capítulos da Bíblia).
 - `src/net.rs` — APIs públicas (pub-media, mediator, catálogo) e downloads.

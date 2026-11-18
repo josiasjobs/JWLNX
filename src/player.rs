@@ -613,7 +613,7 @@ impl Player {
                                     let (rr, rresp) = ui.allocate_exact_size(vec2(panel.width(), 36.0), Sense::click());
                                     let pp = ui.painter();
                                     pp.rect_filled(rr, 0.0, Color32::from_white_alpha(if rresp.hovered() { 26 } else { 10 }));
-                                    let icon = if matches!(rf.target, crate::signrefs::Target::Bible { .. }) { "📖" } else { "▶" };
+                                    let icon = match rf.target { crate::signrefs::Target::Bible { .. } => "📖", crate::signrefs::Target::Image { .. } => "🖼", _ => "▶" };
                                     pp.text(pos2(rr.min.x + 26.0, rr.center().y), egui::Align2::LEFT_CENTER, icon, egui::FontId::proportional(13.0), REF_COLOR);
                                     let g = pp.layout_no_wrap(crate::reader::short(&rf.label, 34), egui::FontId::proportional(14.0), REF_COLOR);
                                     pp.galley(pos2(rr.min.x + 46.0, rr.center().y - g.size().y / 2.0), g, REF_COLOR);

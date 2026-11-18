@@ -1179,7 +1179,7 @@ fn strip_backlink(mut blocks: Vec<Block>) -> Vec<Block> {
 }
 
 /// Carrega (uma vez) uma foto como textura, reduzida a no máximo 1400 px.
-fn load_texture(cache: &mut HashMap<std::path::PathBuf, Option<egui::TextureHandle>>, ctx: &egui::Context, path: &std::path::Path) -> Option<egui::TextureHandle> {
+pub(crate) fn load_texture(cache: &mut HashMap<std::path::PathBuf, Option<egui::TextureHandle>>, ctx: &egui::Context, path: &std::path::Path) -> Option<egui::TextureHandle> {
     if let Some(t) = cache.get(path) {
         return t.clone();
     }

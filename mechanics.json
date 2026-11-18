@@ -868,6 +868,37 @@
    "value": "ao abrir uma referência o vídeo atual (endereço, marcações, referências, ponto) vai para uma pilha; o botão ‹ Voltar (ao lado do ⌄) volta ao anterior no ponto em que parou; tocar outra mídia esvazia a pilha",
    "source": "pedido da pessoa",
    "estimated": true
+  },
+  {
+   "name": "sinais_referencias_tipos",
+   "group": "reprodutor",
+   "value": "por parágrafo da marcação, nesta ordem: DocumentExtract → Extract (+ ExtractMultimedia: vídeo do trecho em sinais), DocumentMultimedia (fotos image/* e vídeos com CategoryType ≠ 1: cânticos, introduções), DocumentHyperlink (jwpub://b/ = versículos; KeySymbol + Track = vídeos), BibleCitation e DocumentInternalLink; repetidas viram uma (o cântico 'sjj' e o vídeo 'sjjm' de mesma faixa são o mesmo)",
+   "source": "mwb_LSB_202611.jwpub semana 16-22/11: Início → sjj 28; 1 → foto; ¶ 1 → vídeo nwtsv 250; ¶ 3 → w24.08 35:7-9"
+  },
+  {
+   "name": "sinais_trecho_ponto",
+   "group": "reprodutor",
+   "value": "ponto do trecho citado: ExtractVideoMarkerRange.FirstExtractVideoMarkerId; senão a marcação de ExtractVideoMarker cujo rótulo é o parágrafo do localizador ('w24.08 35:7-9' → '§ 7', ou '§ 7a' se não houver '§ 7'); senão o começo",
+   "source": "mwb_LSB_202611.jwpub (Extract 25 → ExtractMultimedia w 202408 faixa 6, 55 marcações)"
+  },
+  {
+   "name": "sinais_midia_edicao",
+   "group": "reprodutor",
+   "value": "IssueTagNumber 20240800 → edição 202408 nos servidores (÷ 100); 0 = sem edição",
+   "source": "Multimedia/ExtractMultimedia × GETPUBMEDIALINKS issue="
+  },
+  {
+   "name": "sinais_foto",
+   "group": "reprodutor",
+   "value": "foto citada: o arquivo (FilePath) é lido de dentro do .jwpub por pedaços e aberto no visualizador de imagens no lugar do vídeo, que fica pausado; fechar volta ao vídeo",
+   "source": "mwb_LSB_202611.jwpub 202026403_univ_cnt_1.jpg",
+   "estimated": true
+  },
+  {
+   "name": "sinais_titulo_video",
+   "group": "reprodutor",
+   "value": "vídeo citado sem título no banco recebe o título do servidor (GETPUBMEDIALINKS pub=<KeySymbol> track=<Track>)",
+   "source": "nwtsv 250 → 'Introdução a Lamentações'"
   }
  ]
 }
