@@ -1,0 +1,5 @@
+/target/
+/testdata/
+/shots/
+*.jwpub
+*.jwlibrary

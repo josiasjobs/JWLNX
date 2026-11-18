@@ -1,0 +1,828 @@
+{
+ "version": 1,
+ "values": [
+  {
+   "name": "secoes",
+   "group": "navegacao",
+   "value": "Início, Bíblia, Publicações, Mídia, Reuniões, Estudo pessoal, Pesquisa",
+   "source": "classes.dex strings Home/Bible/Media/Meetings/Search; ui.library.view.Library"
+  },
+  {
+   "name": "catalogo manifest",
+   "group": "servidores",
+   "value": "https://app.jw-cdn.org/catalogs/publications/v4/manifest.json",
+   "source": "classes.dex strings https://app.jw-cdn.org, manifest.json, catalog.db"
+  },
+  {
+   "name": "idioma portugues meps",
+   "group": "catalogo",
+   "value": 5,
+   "source": "assets/catalog.db Publication.MepsLanguageId (nwt pt)"
+  },
+  {
+   "name": "tipo biblia",
+   "group": "catalogo",
+   "value": 1,
+   "source": "assets/catalog.db PublicationTypeId"
+  },
+  {
+   "name": "tipo livro",
+   "group": "catalogo",
+   "value": 2,
+   "source": "assets/catalog.db PublicationTypeId"
+  },
+  {
+   "name": "tipo brochura",
+   "group": "catalogo",
+   "value": 4,
+   "source": "assets/catalog.db PublicationTypeId"
+  },
+  {
+   "name": "tipo folheto",
+   "group": "catalogo",
+   "value": 10,
+   "source": "assets/catalog.db PublicationTypeId"
+  },
+  {
+   "name": "tipo revista",
+   "group": "catalogo",
+   "value": 14,
+   "source": "assets/catalog.db PublicationTypeId"
+  },
+  {
+   "name": "inicio da semana",
+   "group": "reunioes",
+   "value": "segunda-feira",
+   "source": "GETPUBMEDIALINKS mwb 202605/202609/202611 títulos das faixas"
+  },
+  {
+   "name": "cor 1 amarelo",
+   "group": "marcacoes",
+   "value": "255,243,122,0.5",
+   "source": "PrimaryPane.bundle.js highlight-yellow"
+  },
+  {
+   "name": "cor 2 verde",
+   "group": "marcacoes",
+   "value": "183,228,146,0.5",
+   "source": "PrimaryPane.bundle.js highlight-green"
+  },
+  {
+   "name": "cor 3 azul",
+   "group": "marcacoes",
+   "value": "152,216,255,0.5",
+   "source": "PrimaryPane.bundle.js highlight-blue"
+  },
+  {
+   "name": "cor 4 rosa",
+   "group": "marcacoes",
+   "value": "246,152,188,0.5",
+   "source": "PrimaryPane.bundle.js highlight-pink"
+  },
+  {
+   "name": "cor 5 laranja",
+   "group": "marcacoes",
+   "value": "255,186,138,0.5",
+   "source": "PrimaryPane.bundle.js highlight-orange"
+  },
+  {
+   "name": "cor 6 roxo",
+   "group": "marcacoes",
+   "value": "193,167,226,0.5",
+   "source": "PrimaryPane.bundle.js highlight-purple"
+  },
+  {
+   "name": "cor termo pesquisado",
+   "group": "marcacoes",
+   "value": "255,185,46,0.8",
+   "source": "PrimaryPane.bundle.js search-term"
+  },
+  {
+   "name": "posicoes de favorito",
+   "group": "marcacoes",
+   "value": 10,
+   "source": "assets/images bookmark0..9_margin; Schema.sql Bookmark.Slot"
+  },
+  {
+   "name": "versao do esquema",
+   "group": "backup",
+   "value": 16,
+   "source": "classes.dex 'upgrading to schema version 16'; assets/v16_upgrade.sql"
+  },
+  {
+   "name": "arquivos do backup",
+   "group": "backup",
+   "value": "manifest.json + userData.db",
+   "source": "classes.dex strings .jwlibrary, manifest.json, userData.db"
+  },
+  {
+   "name": "marcacao inteira do bloco sem posicao de palavra",
+   "group": "leitor",
+   "value": true,
+   "source": "PrimaryPane.bundle.js 0x28f504 isEncompassingWholeBlock"
+  },
+  {
+   "name": "resolucao de video preferida",
+   "group": "midia",
+   "value": "360p",
+   "source": "W8/c$a;->c (preferred_streaming_resolution, padrão 360p)"
+  },
+  {
+   "name": "servidor",
+   "group": "servidores",
+   "value": "https://app.jw-cdn.org",
+   "source": "La9/a;-><init>"
+  },
+  {
+   "name": "api publicacoes",
+   "group": "servidores",
+   "value": "https://app.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS",
+   "source": "Lorg/jw/pubmedia/e$a;->c"
+  },
+  {
+   "name": "api midia",
+   "group": "servidores",
+   "value": "https://app.jw-cdn.org/apis/mediator/v1/categories/",
+   "source": "Lorg/jw/mediator/data/i;->q"
+  },
+  {
+   "name": "niveis do tamanho do texto",
+   "group": "leitor",
+   "value": "69,83,100,121,143,175,211,254,306,369",
+   "unit": "%",
+   "source": "LC9/g$b;->c + LC9/g$a;-><clinit>"
+  },
+  {
+   "name": "nivel padrao do texto",
+   "group": "leitor",
+   "value": 3,
+   "source": "C9.D.f(ctx, C9.g$b.Three)"
+  },
+  {
+   "name": "fator de tela larga",
+   "group": "leitor",
+   "value": 0.83,
+   "source": "LC9/g$b;->d (flag_document_reader_is_static w600dp=1)"
+  },
+  {
+   "name": "base do texto",
+   "group": "leitor",
+   "value": 16,
+   "unit": "px",
+   "source": "PrimaryPane.bundle.js html{font-size:1em}"
+  },
+  {
+   "name": "classe texto diario",
+   "group": "datas",
+   "value": 4,
+   "source": "DocumentClassification.DailyText(4)"
+  },
+  {
+   "name": "classe sentinela estudo",
+   "group": "datas",
+   "value": 68,
+   "source": "DocumentClassification.WatchtowerTOC(68); DefaultMeetingsStateGenerator"
+  },
+  {
+   "name": "classe apostila",
+   "group": "datas",
+   "value": 106,
+   "source": "DocumentClassification.CongMeetingSchedule(106); DefaultMeetingsStateGenerator"
+  },
+  {
+   "name": "edicao da semana",
+   "group": "reunioes",
+   "value": "DatedText Start<=data<=End por classe",
+   "source": "Lorg/jw/meps/common/catalog/Catalog; consulta DatedText"
+  },
+  {
+   "name": "inicio da edicao sem catalogo",
+   "group": "reunioes",
+   "value": "primeira segunda-feira do mês",
+   "estimated": true
+  },
+  {
+   "name": "versao do manifest",
+   "group": "backup",
+   "value": 1,
+   "source": "Lsb/g;-><init> d=1"
+  },
+  {
+   "name": "tipo do manifest",
+   "group": "backup",
+   "value": 0,
+   "source": "enum sb.h Backup(0); Lsb/i;->serialize"
+  },
+  {
+   "name": "hash do backup",
+   "group": "backup",
+   "value": "SHA-256 hex minúsculo",
+   "source": "Lsb/e;->f + ->e"
+  },
+  {
+   "name": "nome do backup",
+   "group": "backup",
+   "value": "UserdataBackup_{yyyy-MM-dd}_{aparelho}.jwlibrary",
+   "source": "Lsb/c$a;->b"
+  },
+  {
+   "name": "qualidades de video",
+   "group": "midia",
+   "value": "240p,360p,480p,720p,1080p",
+   "source": "MediaControlsHelper (putString preferred_streaming_resolution)"
+  },
+  {
+   "name": "categoria foto do texto",
+   "group": "jwpub",
+   "value": 8,
+   "source": "LPa/z;-><clinit> ImageCNT(8)"
+  },
+  {
+   "name": "categoria miniatura SQR",
+   "group": "jwpub",
+   "value": 9,
+   "source": "LPa/z;-><clinit> ImageSQR(9)"
+  },
+  {
+   "name": "categoria miniatura SQS",
+   "group": "jwpub",
+   "value": 10,
+   "source": "LPa/z;-><clinit> ImageSQS(10)"
+  },
+  {
+   "name": "categoria capa",
+   "group": "jwpub",
+   "value": 15,
+   "source": "LPa/z;-><clinit> ImageCVR(15)"
+  },
+  {
+   "name": "miniatura do documento",
+   "group": "jwpub",
+   "value": "primeira SQS, senão SQR",
+   "source": "Lorg/jw/meps/common/jwpub/A$a;->c"
+  },
+  {
+   "name": "ordem das fotos",
+   "group": "jwpub",
+   "value": "BeginParagraphOrdinal",
+   "source": "org/jw/meps/common/jwpub/y C2926e (ORDER BY dm.BeginParagraphOrdinal)"
+  },
+  {
+   "name": "formato do versiculo",
+   "group": "referencias",
+   "value": "LLCCCVVV (livro 2, capitulo 3, versiculo 3)",
+   "source": "links bible= nos RTF/EPUB do servidor (w_T_202609, lff)"
+  },
+  {
+   "name": "documento citado",
+   "group": "referencias",
+   "value": "catalog PublicationDocument DocumentId -> Publication",
+   "source": "catalog.db PublicationDocument"
+  },
+  {
+   "name": "video citado por faixa",
+   "group": "referencias",
+   "value": "GETPUBMEDIALINKS pub+track MP4",
+   "estimated": true
+  },
+  {
+   "name": "ordem dos parametros do link",
+   "group": "referencias",
+   "value": "lank, docid(+par a-b), pub+book, bible, alias+date, pub(+issue)",
+   "source": "Lmb/k;->g(Landroid/net/Uri;)"
+  },
+  {
+   "name": "versiculo com 7 digitos",
+   "group": "referencias",
+   "value": "prefixa 0",
+   "source": "Lmb/k;->m"
+  },
+  {
+   "name": "capitulo ou versiculo inteiro",
+   "group": "referencias",
+   "value": "0 ou 999",
+   "source": "Lmb/k;->m (0x3e7 -> Pa.n.r)"
+  },
+  {
+   "name": "velocidades de reproducao",
+   "group": "midia",
+   "value": "0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.4,1.6,1.8,2.0",
+   "source": "MediaControlsHelper setPreferredPlaybackSpeed"
+  },
+  {
+   "name": "velocidade padrao",
+   "group": "midia",
+   "value": 1.0,
+   "source": "LW8/c$a;->b (0x3f800000)"
+  },
+  {
+   "name": "velocidade separada por tipo",
+   "group": "midia",
+   "value": "preferred_audio_playback_speed / preferred_video_playback_speed",
+   "source": "LW8/c$a;->a"
+  },
+  {
+   "name": "lista kit de ensino",
+   "group": "inicio",
+   "value": 2,
+   "source": "JWLibrary.dll VA 0x184bccc5a (ca.ListType) + catalog CuratedAsset"
+  },
+  {
+   "name": "lista publicacoes das reunioes",
+   "group": "reunioes",
+   "value": 0,
+   "source": "JWLibrary.dll VA 0x184bccc5a (ca.ListType) + catalog CuratedAsset"
+  },
+  {
+   "name": "endereco das miniaturas",
+   "group": "imagens",
+   "value": "https://app.jw-cdn.org/catalogs/publications/ + NameFragment",
+   "source": "JWLibrary.dll arquivo 0x4c202ce (/catalogs/publications)"
+  },
+  {
+   "name": "filtro das miniaturas",
+   "group": "imagens",
+   "value": "sem generic_tile, km_tile, _cvr.",
+   "source": "JWLibrary.dll arquivo 0x4bccb16"
+  },
+  {
+   "name": "cor da barra de titulo",
+   "group": "visual",
+   "value": "#583183",
+   "source": "video jw.mp4 (quadros)"
+  },
+  {
+   "name": "cor do fundo",
+   "group": "visual",
+   "value": "#efefef",
+   "source": "video jw.mp4 (quadros)"
+  },
+  {
+   "name": "cor dos links e versiculos",
+   "group": "visual",
+   "value": "#4a6da7",
+   "source": "jw/Shipped/System/www/webapp/PrimaryPane.bundle.js .jwac a"
+  },
+  {
+   "name": "cor do texto do leitor",
+   "group": "visual",
+   "value": "#292929",
+   "source": "PrimaryPane.bundle.js .jwac"
+  },
+  {
+   "name": "cores dos livros da biblia",
+   "group": "visual",
+   "value": "#3a3344,#716782,#524860 por grupo",
+   "source": "mepsunit.db BibleBookGroup + video"
+  },
+  {
+   "name": "idiomas",
+   "group": "idiomas",
+   "value": 1453,
+   "source": "jw/Data/mepsunit.db Language"
+  },
+  {
+   "name": "janela das novidades",
+   "group": "inicio",
+   "value": 45,
+   "unit": "dias",
+   "source": "JWLibrary.dll função 0x1867da5b0, texto 0x184bccd88"
+  },
+  {
+   "name": "filtro das novidades",
+   "group": "inicio",
+   "value": "GenerallyAvailableDate IS NULL e CatalogedOn >= hoje-45 dias",
+   "source": "JWLibrary.dll 0x184bccd88"
+  },
+  {
+   "name": "ordem das novidades",
+   "group": "inicio",
+   "value": "sem ORDER BY no original; mostrada da mais recente para a mais antiga",
+   "source": "JWLibrary.dll 0x1867da5b0 (ordem nula para 0x1867d9cf0) + video"
+  },
+  {
+   "name": "filtro da lista por tipo",
+   "group": "biblioteca",
+   "value": "Reserved <= 1 e GenerallyAvailableDate nula ou <= hoje",
+   "source": "JWLibrary.dll função 0x1867dbeb0, texto 0x184bcdeb0"
+  },
+  {
+   "name": "ordem das listas fixas",
+   "group": "inicio",
+   "value": "CuratedSortOrder",
+   "source": "JWLibrary.dll função 0x1867da510"
+  },
+  {
+   "name": "jwpub_posicao_foto",
+   "group": "jwpub",
+   "value": "DocumentMultimedia.BeginParagraphOrdinal = DocumentParagraph.ParagraphIndex; uma vez por foto (GROUP BY dm.DocumentId, m.MultimediaId ORDER BY min(dm.BeginParagraphOrdinal)); marca \"[Imagem:] <Label>\" no RTF; sem marca, antes do parágrafo com o mesmo ParagraphNumberLabel",
+   "source": "Lorg/jw/meps/common/jwpub/y;->h0(III) e y;->Z0(I) (classes2.dex, JADX); w_T_202609.jwpub; texto RTF do servidor"
+  },
+  {
+   "name": "jwpub_posicao_proporcional",
+   "group": "jwpub",
+   "value": "ordinal / Document.ParagraphCount",
+   "estimated": true,
+   "source": "regra de reserva do app Linux quando não há marca nem número de parágrafo"
+  },
+  {
+   "name": "clique_publicacao",
+   "group": "publicacoes",
+   "value": "baixa o .jwpub no próprio cartão (barra 4 px embaixo da foto); já baixada, abre; clique direito = outros formatos",
+   "source": "pedido da pessoa; formato JWPUB do GETPUBMEDIALINKS (net.rs)"
+  },
+  {
+   "name": "toque_durante_download",
+   "group": "publicacoes",
+   "value": "cancela o download",
+   "source": "org.jw.jwlibrary.mobile.viewmodel.LibraryItemViewModel.m1() (JADX)"
+  },
+  {
+   "name": "quadro_progresso_download",
+   "group": "publicacoes",
+   "value": "52 + 61 × fração (indeterminado 114–144)",
+   "source": "org.jw.jwlibrary.mobile.view.progress.DownloadProgressSequences (JADX)"
+  },
+  {
+   "name": "audio_do_documento",
+   "group": "leitor",
+   "value": "por documento: docid=<MepsDocumentId>&fileformat=MP3; Bíblia: pub=nwt&booknum=<livro>&track=<capítulo>",
+   "source": "org.jw.pubmedia.e$b.f (docid, e$b$d) e e$b$c (pub+booknum+track), JADX; resposta do servidor"
+  },
+  {
+   "name": "video_controles_somem_ms",
+   "group": "reprodutor",
+   "value": 5000,
+   "source": "com.google.android.exoplayer2.ui.StyledPlayerView (padrão controller_show_timeout, JADX)"
+  },
+  {
+   "name": "voltar_segundos",
+   "group": "reprodutor",
+   "value": 5,
+   "source": "com.google.android.exoplayer2.ui.f.x0() (padrão 5000 ms, JADX)"
+  },
+  {
+   "name": "avancar_segundos",
+   "group": "reprodutor",
+   "value": 15,
+   "source": "com.google.android.exoplayer2.ui.f.p0() (padrão 15000 ms, JADX)"
+  },
+  {
+   "name": "video_linha_tempo_tocada",
+   "group": "reprodutor",
+   "value": "#926ebe",
+   "source": "reference/picture-1.png (pixel 130,908)"
+  },
+  {
+   "name": "video_linha_tempo_resto",
+   "group": "reprodutor",
+   "value": "#d8d7d8",
+   "source": "reference/picture-1.png (pixel 600,908)"
+  },
+  {
+   "name": "video_linha_tempo_distancia_fim_px",
+   "group": "reprodutor",
+   "value": 90,
+   "source": "reference/picture-1.png (y 908 de 1020, escala 1,25)"
+  },
+  {
+   "name": "video_texto_em_exibicao",
+   "group": "reprodutor",
+   "value": "Em exibição · {title}",
+   "source": "jw/JWLibrary.dll (texto UTF-8 pt-BR) e resources.pri"
+  },
+  {
+   "name": "video_som_clique",
+   "group": "reprodutor",
+   "value": "liga/desliga o som",
+   "source": "jw/JWLibrary.dll get_54_MediaPlayerControls_ToggleMuteCommand"
+  },
+  {
+   "name": "video_icone_transmissao",
+   "group": "reprodutor",
+   "value": "só quando vem da internet",
+   "source": "jw/JWLibrary.dll get_44_MediaPlayerControls_ShowStreamingIndicator"
+  },
+  {
+   "name": "midia_bloco_altura_pt",
+   "group": "midia",
+   "value": 100,
+   "source": "attachments/picture-2.png e picture-3.png (125 px ÷ 1,25)"
+  },
+  {
+   "name": "midia_colunas",
+   "group": "midia",
+   "value": 4,
+   "source": "attachments/picture-2.png e picture-3.png"
+  },
+  {
+   "name": "midia_video_fundo",
+   "group": "midia",
+   "value": "#1c1a1c",
+   "source": "attachments/picture-3.png (pixel 110,300)"
+  },
+  {
+   "name": "midia_audio_fundo",
+   "group": "midia",
+   "value": "#fcfbfd",
+   "source": "attachments/picture-2.png (pixel 400,220)"
+  },
+  {
+   "name": "midia_audio_texto",
+   "group": "midia",
+   "value": "#4b4a4c",
+   "source": "attachments/picture-2.png (pixel 229,256)"
+  },
+  {
+   "name": "assistir_agora_cor",
+   "group": "midia",
+   "value": "#805daa",
+   "source": "attachments/picture-3.png (pixel 910,195)"
+  },
+  {
+   "name": "assistir_agora_endereco",
+   "group": "midia",
+   "value": "/apis/mediator/v1/watch-now/<idioma>/?clientType=jwlibrary",
+   "source": "org.jw.mediator.data.i.s() e linha 1756 (JADX)"
+  },
+  {
+   "name": "catalogo_midia_endereco",
+   "group": "midia",
+   "value": "https://app.jw-cdn.org/catalogs/media/<idioma>.json.gz",
+   "source": "org.jw.mediator.data.i.r() + jVar.b() (JADX); languages.json.gz lista os arquivos"
+  },
+  {
+   "name": "audio_categorias_raiz",
+   "group": "midia",
+   "value": 20,
+   "source": "catalogs/media/T.json.gz, categoria Audio"
+  },
+  {
+   "name": "catalogo_midia_validade_h",
+   "group": "midia",
+   "value": 24,
+   "estimated": true,
+   "source": "escolha deste app"
+  },
+  {
+   "name": "barra_audio_altura_pt",
+   "group": "reprodutor",
+   "value": 100,
+   "source": "mesma parte de baixo dos controles do vídeo (linha a 90 pt do fim, reference/picture-1.png) + 10 pt"
+  },
+  {
+   "name": "barra_minimizada_arrastar_linha",
+   "group": "reprodutor",
+   "value": false,
+   "source": "MinimizedMediaPlayerView: defaultTimeBar.setEnabled(false) (JADX)"
+  },
+  {
+   "name": "barra_minimizada_bolinha",
+   "group": "reprodutor",
+   "value": false,
+   "source": "MinimizedMediaPlayerView: defaultTimeBar.i(true) (JADX; DefaultTimeBar.i zera a escala da bolinha)"
+  },
+  {
+   "name": "barra_minimizada_fechar",
+   "group": "reprodutor",
+   "value": "parar e descartar",
+   "source": "MinimizedMediaPlayerView._init_$lambda$2 → AudioPlaylistController.n() (JADX)"
+  },
+  {
+   "name": "referencia_biblica_formato",
+   "group": "leitor",
+   "value": "Livro N:V, V-V (ex.: Mateus 6:33, 1 Pedro 5:1-3)",
+   "source": "pedido da pessoa; formato das publicações impressas; texto por extenso observado nos RTF do servidor (testdata)"
+  },
+  {
+   "name": "citacao_separador_cap_vers",
+   "group": "leitor",
+   "value": ":",
+   "source": "jw/Data/mepsunit.db BibleCluesInfo.ChapterVerseSeparator (LanguageId 5)"
+  },
+  {
+   "name": "citacao_separador_lista",
+   "group": "leitor",
+   "value": ",",
+   "source": "jw/Data/mepsunit.db BibleCluesInfo.Separator (LanguageId 5)"
+  },
+  {
+   "name": "citacao_separador_intervalo",
+   "group": "leitor",
+   "value": "-",
+   "source": "jw/Data/mepsunit.db BibleCluesInfo.RangeSeparator (LanguageId 5)"
+  },
+  {
+   "name": "citacao_separador_capitulos",
+   "group": "leitor",
+   "value": ";",
+   "source": "jw/Data/mepsunit.db BibleCluesInfo.NonconsecutiveChapterListSeparator (LanguageId 5)"
+  },
+  {
+   "name": "imagem_zoom_minimo",
+   "group": "leitor",
+   "value": 1.0,
+   "source": "assets/webapp/ImageDisplay.bundle.js setViewportAttributes (minimum-scale=1.0)"
+  },
+  {
+   "name": "imagem_zoom_maximo",
+   "group": "leitor",
+   "value": 10.0,
+   "source": "assets/webapp/ImageDisplay.bundle.js setViewportAttributes (maximum-scale=10.0)"
+  },
+  {
+   "name": "imagem_ajuste_padrao",
+   "group": "leitor",
+   "value": "largura (both = inteira, height = altura)",
+   "source": "assets/webapp/ImageDisplay.bundle.js _setImageSizeConstraint; Multimedia.SizeConstraint"
+  },
+  {
+   "name": "imagem_clique",
+   "group": "leitor",
+   "value": "mostra/esconde os controles",
+   "source": "assets/webapp/ImageDisplay.bundle.js _onImageClicked → NATIVE_EVENT_PRIMARY_IMAGE_TAPPED"
+  },
+  {
+   "name": "marcacao_por_palavra",
+   "group": "leitor",
+   "value": "StartToken/EndToken = primeira/última palavra (0-based, inclusive) por versículo/parágrafo",
+   "source": "PrimaryPane.bundle.js TokenRange (startTokenIndex/endTokenIndex, isEncompassingWholeBlock)"
+  },
+  {
+   "name": "marcacao_palavra_definicao",
+   "group": "leitor",
+   "value": "pedaços entre espaços; pontuação do começo/fim = 1 token por sinal; o meio é dividido em travessões, aspas, ! ( ) ; ? [ ] { } :",
+   "source": "assets/webapp/PrimaryPane.bundle.js MepsBlaster.blast (regex s, b, w, h)"
+  },
+  {
+   "name": "marcacao_fora_da_contagem",
+   "group": "leitor",
+   "value": "sup, rt; classes fn, en, cl, vl, m, fcc, gen-field",
+   "source": "assets/webapp/PrimaryPane.bundle.js skippedTagNamesRegex / skippedClassesRegex (offset ~2739969)"
+  },
+  {
+   "name": "marcacao_cor_padrao",
+   "group": "leitor",
+   "value": "amarelo (1), depois a última cor usada",
+   "source": "assets/webapp/PrimaryPane.bundle.js defaultColor=UserMarkColor.Yellow; CREATE_USER_MARK_FROM_SELECTED_TEXT/SET_USER_MARK_COLOR"
+  },
+  {
+   "name": "marcacao_clique",
+   "group": "leitor",
+   "value": "abre as cores da marcação: trocar a cor dela inteira ou apagá-la inteira",
+   "source": "assets/webapp/PrimaryPane.bundle.js SET_USER_MARK_COLOR / REMOVE_USER_MARK"
+  },
+  {
+   "name": "nota_gravacao_automatica_s",
+   "group": "notas",
+   "value": 1.0,
+   "source": "assets/webapp/NoteEditor.bundle.js _delayMilliseconds=1e3 / _schedulePersistence"
+  },
+  {
+   "name": "nota_enter_no_titulo",
+   "group": "notas",
+   "value": "passa para o texto",
+   "source": "assets/webapp/NoteEditor.bundle.js _onTitleKeyPress (keyCode 13)"
+  },
+  {
+   "name": "nota_foco_inicial",
+   "group": "notas",
+   "value": "título se vazio, senão texto",
+   "source": "assets/webapp/NoteEditor.bundle.js setFocus"
+  },
+  {
+   "name": "reuniao_documento_da_semana",
+   "group": "reunioes",
+   "value": "DatedText (apostila: DocumentId; Sentinela: DocumentInternalLink → InternalLink)",
+   "source": "org.jw.meps.common.jwpub.y (JADX, consulta DatedText/DocumentInternalLink/InternalLink); mwb_T_202611.jwpub e w_T_202609.jwpub"
+  },
+  {
+   "name": "apostila_cor_tesouros",
+   "group": "reunioes",
+   "value": "quadrado #626262, título #626262",
+   "source": "assets/webapp/PrimaryPane.bundle.js .treasures--rev2021/.ministry--rev2021/.christianLiving--rev2021 .mwbHeadingIcon"
+  },
+  {
+   "name": "apostila_cor_ministerio",
+   "group": "reunioes",
+   "value": "quadrado #c48430, título #9d5d07",
+   "source": "assets/webapp/PrimaryPane.bundle.js .treasures--rev2021/.ministry--rev2021/.christianLiving--rev2021 .mwbHeadingIcon"
+  },
+  {
+   "name": "apostila_cor_vida_crista",
+   "group": "reunioes",
+   "value": "quadrado #942926, título #942926",
+   "source": "assets/webapp/PrimaryPane.bundle.js .treasures--rev2021/.ministry--rev2021/.christianLiving--rev2021 .mwbHeadingIcon"
+  },
+  {
+   "name": "apostila_icone_tamanho",
+   "group": "reunioes",
+   "value": "quadrado 56 px, ícone 40 px, espaço 16 px",
+   "source": "assets/webapp/PrimaryPane.bundle.js .treasures--rev2021/.ministry--rev2021/.christianLiving--rev2021 .mwbHeadingIcon"
+  },
+  {
+   "name": "trechos_inseridos",
+   "group": "leitor",
+   "value": "saem do corpo e abrem no painel lateral pelo link da referência",
+   "source": "marcas observadas nos RTF do servidor (mwb 202611, w 202609); pedido da pessoa"
+  },
+  {
+   "name": "trecho_titulo",
+   "group": "leitor",
+   "value": "Extract.Caption: eloc — etitle (ordem DocumentExtract.SortPosition)",
+   "source": "tabelas Extract/DocumentExtract do mwb_T_202611.jwpub"
+  },
+  {
+   "name": "trecho_abrir_na_publicacao",
+   "group": "leitor",
+   "value": "docid=Extract.RefMepsDocumentId & par=RefBeginParagraphOrdinal-RefEndParagraphOrdinal",
+   "source": "tabela Extract (Link p/T:<docid>/<b>-<e>) do mwb_T_202611.jwpub"
+  },
+  {
+   "name": "linguas_de_sinais",
+   "group": "idioma",
+   "value": 115,
+   "source": "jw/Data/mepsunit.db Language.IsSignLanguage"
+  },
+  {
+   "name": "biblia_lingua_de_sinais",
+   "group": "idioma",
+   "value": "pub=nwt&booknum=<livro>&fileformat=MP4, track = capítulo",
+   "source": "GETPUBMEDIALINKS (LSB/ASL, João: 84 arquivos = 21 capítulos × 4 qualidades)"
+  },
+  {
+   "name": "idiomas_recomendados",
+   "group": "idioma",
+   "value": 4,
+   "source": "jb.c.b(4) / PopularNavigations ORDER BY LanguageRank DESC LIMIT ? (JADX)"
+  },
+  {
+   "name": "idioma_busca",
+   "group": "idioma",
+   "value": "sem acentos/maiúsculas, nome no idioma e em inglês",
+   "source": "LanguageChooserListAdapter.setFilter/E, Collator.setStrength(0) (JADX)"
+  },
+  {
+   "name": "video_marcacoes",
+   "group": "reprodutor",
+   "value": "markers.markers: label, startTime, duration (lista mostra a duração)",
+   "source": "GETPUBMEDIALINKS pub=nwt&booknum=2&track=2&langwritten=LSB (arquivo 720p); foto do original attachments/picture-4.jpeg"
+  },
+  {
+   "name": "marcacao_anterior_reinicia_s",
+   "group": "reprodutor",
+   "value": 3,
+   "source": "com.google.android.exoplayer2.K.P() = 3000L; AbstractC2230e.i() seekToPrevious (JADX)"
+  },
+  {
+   "name": "publicacoes_lingua_de_sinais",
+   "group": "idioma",
+   "value": "catalogs/media/<idioma>.json.gz agrupado por pubSymbol+issueDate (LSB: 448)",
+   "source": "catálogo de mídia LSB; catalog.db sem línguas de sinais"
+  },
+  {
+   "name": "reunioes_lingua_de_sinais",
+   "group": "reunioes",
+   "value": "MP4 por semana (mwb, faixa = semana a partir de 1) e por artigo (w, faixa = artigo)",
+   "source": "GETPUBMEDIALINKS mwb 202611 / w 202609 em LSB"
+  },
+  {
+   "name": "catalogo_complemento",
+   "group": "catalogo",
+   "value": "https://app.jw-cdn.org/config/catalog-addendum.json → {\"purge\": []}",
+   "source": "string /config/catalog-addendum.json no classes2.dex; resposta do servidor em 2026-11-17"
+  },
+  {
+   "name": "idioma_escrito_associado",
+   "group": "idiomas",
+   "value": "Language.AssociatedTextLanguageId (ex.: LSB 452 → 5 = \"T\"; ASL → 0 = \"E\") e IsoAlpha3Code (LSB = \"bzs\"); gerado em langs::EXTRA",
+   "source": "jw/Data/mepsunit.db; APK classes2.dex: Pa.x lê a coluna 10 (AssociatedTextLanguageId) para Language.a(); único uso em org.jw.jwlibrary.mobile.page.P$c.<init> (seletor de idioma da publicação começa no idioma escrito associado) — JADX"
+  },
+  {
+   "name": "catalogo_lingua_sinais",
+   "group": "catalogo",
+   "value": "em língua de sinais as consultas ao catalog.db (que não tem línguas de sinais) usam o número MEPS do idioma escrito associado: mesmos livros, revistas e brochuras",
+   "source": "catalog.db sem MepsLanguageId 452; regra do pedido (LFF em pt = LFF em bzs)",
+   "estimated": true
+  },
+  {
+   "name": "publicacao_em_sinais",
+   "group": "catalogo",
+   "value": "clicar abre na mesma janela a lista de partes em vídeo: GETPUBMEDIALINKS pub=<símbolo> langwritten=<sinais> fileformat=MP4, agrupado por track, com as marcações; 404 = ainda sem versão",
+   "source": "resposta do servidor em 2026-11-17 (rr em LSB: 200; gwt em LSB: 404)"
+  },
+  {
+   "name": "busca_idioma_iso",
+   "group": "idiomas",
+   "value": "o seletor de idioma acha também pelo código ISO 639-3 (ex.: \"bzs\")",
+   "source": "Language.IsoAlpha3Code",
+   "estimated": true
+  },
+  {
+   "name": "nome_idioma_fallback",
+   "group": "idiomas",
+   "value": "nome mostrado = VernacularName; se vazio, EnglishName",
+   "source": "APK classes2.dex org.jw.meps.common.unit.Language.j() (JADX)"
+  }
+ ]
+}
