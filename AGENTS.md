@@ -12,6 +12,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 
 ## Comandos
 - Compilar: `cargo build` (dentro desta pasta; Rust em `~/.cargo/bin`).
+- Instalar para o usuário (sem sudo): `./install.sh` (compila em release e copia para `~/.local/bin`, com atalho em `~/.local/share/applications` e ícone em `assets/`); remover: `./uninstall.sh`.
 - Testes: `cargo test`; testes que usam a internet ou a pasta `testdata/`: `cargo test -- --ignored`.
 - Foto da tela (usada pela verificação automática): `./target/debug/biblioteca-linux --screenshot shots/now.png`
   (desenha ~120 quadros, salva PNG e fecha; espera tarefas de rede até ~900 quadros).

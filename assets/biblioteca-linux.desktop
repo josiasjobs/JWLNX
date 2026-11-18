@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Biblioteca
+Comment=Bíblia, publicações, vídeos e reuniões
+Exec=biblioteca-linux
+Icon=biblioteca-linux
+Terminal=false
+Categories=Education;Literature;
+StartupWMClass=biblioteca-linux
