@@ -24,7 +24,7 @@ fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(600)))
         .http_status_as_error(false)
-        .user_agent("biblioteca-linux/0.1")
+        .user_agent("jwlnx/0.1")
         .build()
         .into()
 }

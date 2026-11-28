@@ -1,4 +1,4 @@
-# Biblioteca (Linux) — guia para agentes
+# JWLNX (Linux) — guia para agentes
 
 App desktop nativo para Linux que reconstrói as funções centrais de um app Android de leitura
 de Bíblia e publicações: Início (texto diário), Bíblia, Publicações (catálogo + downloads),
@@ -14,7 +14,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 - Compilar: `cargo build` (dentro desta pasta; Rust em `~/.cargo/bin`).
 - Instalar para o usuário (sem sudo): `./install.sh` (compila em release e copia para `~/.local/bin`, com atalho em `~/.local/share/applications` e ícone em `assets/`); remover: `./uninstall.sh`.
 - Testes: `cargo test`; testes que usam a internet ou a pasta `testdata/`: `cargo test -- --ignored`.
-- Foto da tela (usada pela verificação automática): `./target/debug/biblioteca-linux --screenshot shots/now.png`
+- Foto da tela (usada pela verificação automática): `./target/debug/jwlnx --screenshot shots/now.png`
   (desenha ~120 quadros, salva PNG e fecha; espera tarefas de rede até ~900 quadros).
 - Abrir direto numa seção: `--section biblia|publicacoes|midia|video|audio|reunioes|estudo|pesquisa|configuracoes` (`video`/`audio` = abas da Biblioteca).
 - Abrir um arquivo ao iniciar: `--open <arquivo.jwpub|.epub> [--doc N] [--follow N]` (`--follow` segue o N-ésimo link, para testes).
@@ -31,7 +31,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 - Usar outro idioma só naquela execução (teste, não grava): variável `BIBLIOTECA_TESTE_IDIOMA=LSB`; `BIBLIOTECA_TESTE_SO_SINAIS=1` abre o seletor de idioma filtrado nas línguas de sinais.
 - Tocar uma mídia ao iniciar (teste): `--play <arquivo ou endereço>`.
 - Abrir um capítulo da Bíblia: `--read <livro> <capítulo>` (ex.: `--read 43 3`).
-- Usar uma pasta de dados de teste: `XDG_DATA_HOME=$PWD/testdata ./target/debug/biblioteca-linux ...`.
+- Usar uma pasta de dados de teste: `XDG_DATA_HOME=$PWD/testdata ./target/debug/jwlnx ...`.
 
 ## Estrutura
 - `src/main.rs` — argumentos e janela.
@@ -55,7 +55,7 @@ favoritos, backup `.jwlibrary` compatível com o celular), Pesquisa e Configura�
 - `MECHANICS.md` / `mechanics.json` — regras e números tirados do app original (fonte de verdade para o código).
 
 ## Dados
-- Pasta de dados: `$XDG_DATA_HOME/biblioteca-linux` (padrão `~/.local/share/biblioteca-linux`):
+- Pasta de dados (mantém o nome antigo para não perder dados): `$XDG_DATA_HOME/biblioteca-linux` (padrão `~/.local/share/biblioteca-linux`):
   `settings.json`, `userData.db`, `catalog.db`, `publicacoes/<idioma>/...`, `publicacoes/index.json`, `midia/`.
 
 ## Referência visual

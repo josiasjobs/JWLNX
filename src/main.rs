@@ -1,5 +1,5 @@
 //! Biblioteca — leitor de Bíblia e publicações para Linux.
-//! Uso: biblioteca-linux [--screenshot arquivo.png]
+//! Uso: jwlnx [--screenshot arquivo.png]
 
 mod app;
 mod bibleref;
@@ -62,14 +62,14 @@ fn main() -> eframe::Result<()> {
     }
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("Biblioteca")
-            .with_app_id("biblioteca-linux")
+            .with_title("JWLNX")
+            .with_app_id("jwlnx")
             .with_inner_size([1280.0, 800.0])
             .with_min_inner_size([900.0, 600.0]),
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    eframe::run_native("Biblioteca", options, Box::new(move |cc| Ok(Box::new({
+    eframe::run_native("JWLNX", options, Box::new(move |cc| Ok(Box::new({
             let mut a = app::App::new(cc, shot, &section, read, open_file, open_doc);
             a.set_follow(follow);
             if let Some(p) = play.clone() {

@@ -1621,7 +1621,7 @@ impl App {
             .frame(egui::Frame::new().fill(theme::title_bar()).inner_margin(egui::Margin::symmetric(10, 4)))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
-                    ui.label(RichText::new("Biblioteca").size(12.0).color(Color32::WHITE));
+                    ui.label(RichText::new("JWLNX").size(12.0).color(Color32::WHITE));
                 });
             });
     }

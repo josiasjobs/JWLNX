@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Biblioteca
+Name=JWLNX
 Comment=Bíblia, publicações, vídeos e reuniões
-Exec=biblioteca-linux
-Icon=biblioteca-linux
+Exec=jwlnx
+Icon=jwlnx
 Terminal=false
 Categories=Education;Literature;
-StartupWMClass=biblioteca-linux
+StartupWMClass=jwlnx
