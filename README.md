@@ -28,8 +28,8 @@ App desktop nativo para **Linux** para ler a Bíblia e publicações, assistir v
 ### Instalar para o seu usuário (sem sudo)
 
 ```sh
-git clone https://github.com/josiasjobs/biblioteca-linux.git
-cd biblioteca-linux
+git clone https://github.com/josiasjobs/JWLNX.git
+cd JWLNX
 ./install.sh
 ```
 
