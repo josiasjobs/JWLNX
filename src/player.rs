@@ -1268,10 +1268,6 @@ fn draw_live(p: &egui::Painter, c: egui::Pos2, col: egui::Color32) {
     p.line(arc(c, 9.0, 135.0, 225.0), s);
 }
 
-fn state_is_paused(s: State) -> bool {
-    s == State::Paused
-}
-
 pub fn mmss(s: f32) -> String {
     let s = s.max(0.0) as u64;
     if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, (s / 60) % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }

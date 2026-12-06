@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// Idiomas na tabela Language do mepsunit.db da versão Windows (src/langs.rs é gerado dela).
+#[cfg(test)]
 pub const LANGUAGE_COUNT: usize = 1453;
 
 /// Número MEPS de um idioma pelo código dos servidores (tabela Language do mepsunit.db).

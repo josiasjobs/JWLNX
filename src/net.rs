@@ -162,15 +162,6 @@ impl PubLinks {
     pub fn main(&self, format: &str) -> Option<&PubFile> {
         self.of(format).into_iter().find(|f| !f.url.ends_with(".zip"))
     }
-    pub fn formats(&self) -> Vec<String> {
-        let mut v: Vec<String> = Vec::new();
-        for f in &self.files {
-            if !v.contains(&f.format) {
-                v.push(f.format.clone());
-            }
-        }
-        v
-    }
 }
 
 /// Arquivos de uma mídia citada (lank): por símbolo [+ edição] + faixa, ou por documento + faixa.

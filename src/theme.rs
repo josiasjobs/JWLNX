@@ -124,23 +124,6 @@ pub fn search_color() -> Color32 {
     Color32::from_rgba_unmultiplied(255, 185, 46, 204)
 }
 
-/// Pequenas cores para as capas genéricas (sem imagens do original).
-pub fn cover_color(seed: &str) -> Color32 {
-    let palette = [
-        (0x5b, 0x6e, 0xae),
-        (0x3f, 0x8a, 0x7c),
-        (0xa0, 0x5a, 0x7a),
-        (0xb5, 0x7b, 0x37),
-        (0x6a, 0x5a, 0xa8),
-        (0x3e, 0x7c, 0xb0),
-        (0x7a, 0x8a, 0x3c),
-        (0x9a, 0x4f, 0x4f),
-    ];
-    let h = seed.bytes().fold(7u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32));
-    let (r, g, b) = palette[(h as usize) % palette.len()];
-    Color32::from_rgb(r, g, b)
-}
-
 const REGULAR: [&str; 4] = [
     "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",

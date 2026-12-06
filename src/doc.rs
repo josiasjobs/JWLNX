@@ -74,9 +74,6 @@ impl Document {
         }
         s.split_whitespace().collect::<Vec<_>>().join(" ")
     }
-    pub fn word_count(&self, unit: u32) -> i64 {
-        self.unit_text(unit).split_whitespace().count() as i64
-    }
     pub fn link(&self, id: u32) -> Option<&str> {
         if id == 0 { None } else { self.links.get(id as usize - 1).map(|s| s.as_str()) }
     }

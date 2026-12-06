@@ -114,10 +114,6 @@ impl Images {
         }
     }
 
-    pub fn busy(&self) -> bool {
-        self.running > 0 || !self.queue.is_empty()
-    }
-
     pub fn failed(&self, url: &str) -> bool {
         matches!(self.map.get(url), Some(State::Failed))
     }

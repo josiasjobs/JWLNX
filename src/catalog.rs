@@ -80,7 +80,6 @@ pub const WHATS_NEW_DAYS: i64 = 45;
 pub const LIST_TEACHING_TOOLBOX: i64 = 2;
 
 /// Classes da tabela DatedText (org.jw.meps.common.unit.DocumentClassification).
-pub const CLASS_DAILY_TEXT: i64 = 4; // DailyText(4)
 pub const CLASS_WATCHTOWER_TOC: i64 = 68; // WatchtowerTOC(68): A Sentinela de estudo
 pub const CLASS_MEETING_SCHEDULE: i64 = 106; // CongMeetingSchedule(106): apostila
 

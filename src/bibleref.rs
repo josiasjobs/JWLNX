@@ -221,7 +221,8 @@ pub fn edits(s: &str) -> Vec<(usize, usize, String)> {
     out
 }
 
-/// Aplica as trocas a um texto inteiro.
+/// Aplica as trocas a um texto inteiro (só usado nos testes).
+#[cfg(test)]
 pub fn compact(s: &str) -> String {
     let mut out = s.to_string();
     for (a, b, t) in edits(s).into_iter().rev() {

@@ -183,7 +183,8 @@ impl UserData {
         self.conn.last_insert_rowid()
     }
 
-    /// Marcações de um texto: unidade (versículo/parágrafo) → cor (1..6).
+    /// Marcações de um texto: unidade (versículo/parágrafo) → cor (1..6) (só usado nos testes).
+    #[cfg(test)]
     pub fn marks(&self, l: &Loc, block_type: i64) -> HashMap<u32, i64> {
         let mut out = HashMap::new();
         let Some(loc) = self.find_location(l) else { return out };
@@ -314,6 +315,7 @@ impl UserData {
         self.touch();
     }
 
+    #[cfg(test)]
     pub fn set_mark(&self, l: &Loc, block_type: i64, unit: u32, color: i64, words: i64) {
         let loc = self.location(l);
         self.clear_mark_inner(loc, block_type, unit);
