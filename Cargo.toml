@@ -22,6 +22,9 @@ zip = { version = "9.4.2", default-features = false, features = ["deflate"] }
 
 [profile.dev]
 opt-level = 1
+# sem símbolos de depuração: a pasta target/ fica várias vezes menor e o app é igual
+debug = false
+incremental = false
 
 [profile.dev.package."*"]
 opt-level = 2
